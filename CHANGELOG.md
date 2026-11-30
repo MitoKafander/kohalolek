@@ -1,5 +1,19 @@
 # Muudatuste ajalugu
 
+## 2026-11-30
+
+### Nime uuesti valimine on selgem
+Esimese päris tunni tagasiside: uue kontrolli ajal pidi osa õpilasi nime uuesti valima (telefon ei olnud
+seadmekoodi alles hoidnud) ja oma nime oli raske leida.
+- Õpilase leht: kõik nimed on ühes nimekirjas. Juba seotud nimel on märge „juba valitud“ ja see jääb
+  valitavaks (varem olid need peidus lingi „Minu nime ei ole nimekirjas“ taga). Valik läheb nagu ennegi
+  õpetaja loa ootele; kinnituse ja ootamise tekst selgitab, miks.
+- Õpilase leht: kui nimi valitakse pärast seda, kui õpetaja on alustanud uut kontrolli (või üle 10 minuti
+  pärast skannimist), ütleb leht „Skanni kood uuesti“ koos põhjusega. Varem oli seal eksitav „Kood aegus“.
+- Õpetaja leht: loa küsimise riba ütleb, kui sama nimi on selles tunnis juba skaneerinud („Sama nimi skaneeris
+  selles tunnis juba kell 10:11“). Siis on enamasti tegu sama õpilasega, kelle telefon valiku unustas.
+- Serverit ei muudetud.
+
 ## 2026-11-28
 
 ### Dokumentatsioon

@@ -85,16 +85,24 @@ await S1.screenshot({ path: SHOTS + '/3-student-ok.png' });
 await S1.goto('about:blank'); await S1.goto(await url());
 await S1.waitForSelector('.card.ok');
 ok((await S1.textContent('.card.ok')).includes('Näidis Brita'), 's1 rescan → ok without picking');
-// s2 valib teise nime; hõivatud nimi on peidus
+// s2 valib teise nime; juba seotud nimi on samas nimekirjas märkega „juba valitud“
 await S2.goto(await url()); await S2.waitForSelector('button[data-slot]');
-ok(await S2.locator('.list > button[data-slot]:visible').count() === 3, 's2 sees 3 free names');
+ok(await S2.locator('.list > button[data-slot]:visible').count() === 4 && await S2.locator('.list > button.taken:visible').count() === 1
+  && (await S2.textContent('button.taken')).includes('Näidis Brita') && (await S2.textContent('button.taken .tag')) === 'juba valitud' && await S2.isVisible('#takenHint'),
+  's2 sees all 4 names in one list, the bound one tagged „juba valitud“');
+await S2.screenshot({ path: SHOTS + '/11-student-pick-taken.png' });
 await S2.click('button[data-slot]:has-text("Näidis Carl")'); await S2.click('#yes'); await S2.waitForSelector('.card.ok');
 // s3 = Brita uus telefon → ootel → õpetaja lubab
 await S3.goto(await url()); await S3.waitForSelector('button[data-slot]');
-await S3.click('summary'); await S3.click('button.taken:has-text("Näidis Brita")'); await S3.click('#yes');
+await S3.click('button.taken:has-text("Näidis Brita")');
+ok((await S3.textContent('#takenWhy')).includes('õpetaja luba'), 'taken name → the confirm step says the teacher has to allow it');
+await S3.screenshot({ path: SHOTS + '/12-student-confirm-taken.png' });
+await S3.click('#yes');
 await S3.waitForSelector('.card.wait');
-ok(true, 's3 pending on taken name');
+ok((await S3.textContent('.card.wait')).includes('telefon juba seotud') && await S3.isVisible('#back'), 's3 pending on taken name');
+await S3.screenshot({ path: SHOTS + '/13-student-wait-taken.png' });
 await T.waitForSelector('button[data-act=claim][data-ok="1"]', { timeout: 8000 });
+ok(/Sama nimi skaneeris selles tunnis juba kell \d\d:\d\d\./.test(await T.textContent('#claims .banner')), 'teacher banner tells that the name already scanned in this lesson: ' + await T.textContent('#claims .banner'));
 await T.screenshot({ path: SHOTS + '/4-teacher-live.png' });
 await T.click('button[data-act=claim][data-ok="1"]');
 await S3.waitForSelector('.card.ok', { timeout: 10000 });
@@ -111,7 +119,7 @@ await diana().click(); await T.click('button[data-act=lock]'); await tagIs('Näi
 await T.waitForFunction(() => document.querySelector('button[data-act=lock]').textContent.includes('Ava nime lukk'));
 ok(true, 'teacher locks a name → tag „lukus“, the button now offers to unlock');
 await S1.goto('about:blank'); await S1.goto(await url()); await S1.waitForSelector('button[data-slot]');
-ok(await S1.locator('.list > button[data-slot]:visible').count() === 2, 'locked name is still offered among the free names');
+ok(await S1.locator('.list > button[data-slot]:not(.taken):visible').count() === 2 && await S1.locator('.list > button.taken:visible').count() === 2 && !(await S1.textContent('button[data-slot]:has-text("Näidis Diana")')).includes('juba valitud'), 'locked name is still offered among the free names');
 await S1.click('button[data-slot]:has-text("Näidis Diana")'); await S1.click('#yes'); await S1.waitForSelector('.card.wait');
 ok((await S1.textContent('.card.wait')).includes('ainult õpetaja loal'), 'locked name → student is told to turn to the teacher');
 await S1.screenshot({ path: SHOTS + '/10-student-locked.png' });
@@ -123,7 +131,7 @@ await S1.click('#back'); await S1.waitForSelector('button[data-slot]');
 await T.click('#claims button[data-act=claim][data-ok="0"]');
 await T.waitForFunction(() => !document.getElementById('claims').children.length, null, { timeout: 8000 });
 await new Promise(r => setTimeout(r, 3500));
-ok(await S1.locator('.list > button[data-slot]:visible').count() === 2, 'after „Valisin vale nime“ the picker stays (the old wait is cancelled)');
+ok(await S1.locator('.list > button[data-slot]:not(.taken):visible').count() === 2, 'after „Valisin vale nime“ the picker stays (the old wait is cancelled)');
 // sama nimi uuesti → õpetaja keelab → õpilane näeb keeldu
 await S1.click('button[data-slot]:has-text("Näidis Diana")'); await S1.click('#yes'); await S1.waitForSelector('.card.wait');
 await T.waitForSelector('#claims button[data-act=claim][data-ok="0"]', { timeout: 8000 }); await T.click('#claims button[data-act=claim][data-ok="0"]');
@@ -208,9 +216,13 @@ await T.setViewportSize({ width: 1280, height: 800 });
 ok(await T.isVisible('#startAt'), 'wide screen: lesson settings stay visible in the notes view');
 await T.click('button[data-act=pane][data-pane=koh]'); await T.waitForSelector('#qr svg');
 ok((await T.textContent('button.st:has-text("Näidis Brita")')).includes('märkeid 2'), 'attendance list shows the note count');
-// uus kontroll: Carl skaneerib, Brita mitte
+// uus kontroll: Carl skaneerib, Brita mitte. Üks telefon on samal ajal nime valimas: tema skaneering jääb eelmisse kontrolli
+const SR = await phone('sr'); await SR.goto(await url()); await SR.waitForSelector('button[data-slot]');
 await T.click('button[data-act=round]'); await T.click('button[data-act=round]');
 await T.waitForFunction(() => document.getElementById('roundLbl').textContent.includes('kontroll 2'));
+await SR.click('button[data-slot]'); await SR.click('#yes'); await SR.waitForSelector('.card.bad');
+ok((await SR.textContent('.card.bad')).includes('uut kontrolli') && !(await SR.textContent('.card.bad')).includes('aegus'), 'name picked after „Uus kontroll“ → told to scan again (not „Kood aegus“)');
+await SR.screenshot({ path: SHOTS + '/14-student-new-round.png' });
 await T.waitForFunction(u => window.__kohUrl !== u, await url().catch(() => ''), { timeout: 15000 }).catch(() => {});
 await new Promise(r => setTimeout(r, 800));
 await S2.goto('about:blank'); await S2.goto(await url()); await S2.waitForSelector('.card.ok');

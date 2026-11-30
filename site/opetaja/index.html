@@ -640,7 +640,9 @@ function updateSession() {
   const rl = document.getElementById('roundLbl'); if (rl) rl.textContent = s.round > 1 ? ` · kontroll ${s.round}` : '';
   const nameOf = slot => (st.find(x => x.slot === slot) || {}).name || '?';
   const nr0 = metaOf().nr;
-  document.getElementById('claims').innerHTML = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda'} (${hm(cl.at)}).</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
+  // varasem skaneering sama nimega selles tunnis: enamasti sama õpilane, kelle telefon on seadmekoodi kaotanud
+  const scannedAt = slot => { const c = SS.checkins.filter(x => x.s === slot && x.qr).sort((x, y) => x.at - y.at)[0]; return c ? ` Sama nimi skaneeris selles tunnis juba kell ${hm(c.at)}.` : ''; };
+  document.getElementById('claims').innerHTML = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda'} (${hm(cl.at)}).${scannedAt(cl.slot)}</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
   const lbl = { K: 'K', H: 'H', P: 'P', W: '·', O: 'osa' };
   document.getElementById('list').className = 'list' + (ui.hide ? ' hidden-names' : '');
   document.getElementById('list').innerHTML = st.map(x => {

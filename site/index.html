@@ -23,9 +23,9 @@ p{margin:6px 0}
 .name{font-size:22px;font-weight:700}
 .muted{color:var(--muted);font-size:15px}
 .list{display:flex;flex-direction:column;gap:8px;text-align:left}
-.list button{font:inherit;font-size:18px;text-align:left;padding:14px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.list button{font:inherit;font-size:18px;text-align:left;padding:14px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .list button:active{transform:scale(.98)}
-.list button.taken{color:var(--muted)}
+.list button .tag{flex:none;font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--warm-soft)}
 .btn{font:inherit;font-weight:700;padding:14px 18px;border-radius:10px;border:1px solid var(--ok);background:var(--ok);color:var(--surface);cursor:pointer;width:100%}
 .btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
 .row{display:flex;gap:10px}
@@ -74,6 +74,10 @@ footer{max-width:520px;margin:16px auto 0;font-size:13px;color:var(--muted);text
   function expired() {
     card('bad', '', 'Kood aegus', '<p>QR-kood vahetub iga mõne sekundi järel. Skanni ekraanilt uuesti.</p>');
   }
+  /* Nimi valiti, aga skaneering enam ei kehti: üle 10 minuti vana või õpetaja alustas vahepeal uut kontrolli. */
+  function stale() {
+    card('bad', '', 'Skanni kood uuesti', '<p>Nime valimine võttis liiga kaua või õpetaja alustas vahepeal uut kontrolli. Skanni kood ekraanilt uuesti ja vali oma nimi.</p>');
+  }
   function failed() {
     card('bad', '', 'Ühendus ei õnnestunud', '<p>Kontrolli internetti ja skanni kood uuesti.</p>');
   }
@@ -83,7 +87,7 @@ footer{max-width:520px;margin:16px auto 0;font-size:13px;color:var(--muted);text
   let waitGen = 0;
   async function pending(slot, why, back) {
     const gen = ++waitGen;
-    card('wait', '', 'Ootab õpetaja luba', `<p class="name">${esc(nameOf(slot))}</p><p>${why === 'locked' ? 'Selle nimega saab telefoni siduda ainult õpetaja loal. Pöördu õpetaja poole.' : 'See nimi on juba seotud teise telefoniga. Ütle õpetajale, et vahetasid telefoni.'}</p>${back ? '<p><button class="btn sec" id="back">Valisin vale nime</button></p>' : ''}`);
+    card('wait', '', 'Ootab õpetaja luba', `<p class="name">${esc(nameOf(slot))}</p><p>${why === 'locked' ? 'Selle nimega saab telefoni siduda ainult õpetaja loal. Pöördu õpetaja poole.' : 'Selle nimega on telefon juba seotud. Ütle õpetajale oma nimi: kui ta lubab, läheb kohalolek kirja skaneerimise kellaajaga.'}</p>${back ? '<p><button class="btn sec" id="back">Valisin vale nime</button></p>' : ''}`);
     if (back) document.getElementById('back').onclick = () => { waitGen++; back(); };
     for (let i = 0; i < 200; i++) {
       await new Promise(r => setTimeout(r, 3000));
@@ -96,24 +100,24 @@ footer{max-width:520px;margin:16px auto 0;font-size:13px;color:var(--muted);text
     }
   }
 
+  /* Kõik nimed on ühes nimekirjas. Juba seotud nimi (taken) on märkega ja jääb valitavaks: telefon, mis on oma
+   * seadmekoodi kaotanud (privaatne aken, teine brauser, kustutatud andmed), peab oma nime üles leidma. Selline
+   * valik läheb õpetaja loa ootele. */
   function pick(taken) {
-    const all = [...names.entries()];
-    const free = all.filter(([slot]) => !taken.includes(slot));
-    const rows = (list, cls) => list.map(([slot, n]) => `<button class="${cls}" data-slot="${esc(slot)}">${esc(n)}</button>`).join('');
-    show(`<div class="card"><h1>Kes sa oled?</h1><p class="muted">Vali oma nimi. Telefon jääb sinuga seotuks, edaspidi piisab skaneerimisest.</p></div>
-      <div class="list">${rows(free, '')}</div>
-      ${free.length < all.length ? `<details><summary class="muted">Minu nime ei ole nimekirjas</summary><p class="muted">Need nimed on juba mõne telefoniga seotud. Vali enda oma ainult siis, kui vahetasid telefoni.</p><div class="list">${rows(all.filter(([slot]) => taken.includes(slot)), 'taken')}</div></details>` : ''}`);
+    const all = [...names.entries()], isTaken = slot => taken.includes(slot);
+    show(`<div class="card"><h1>Kes sa oled?</h1><p class="muted">Vali oma nimi. Telefon jääb sinuga seotuks, edaspidi piisab skaneerimisest.</p>${all.some(([slot]) => isTaken(slot)) ? '<p class="muted" id="takenHint">Märge „juba valitud“: selle nimega on telefon juba seotud. Kui see on sinu nimi, vali see ikkagi. Õpetaja annab loa.</p>' : ''}</div>
+      <div class="list">${all.map(([slot, n]) => `<button${isTaken(slot) ? ' class="taken"' : ''} data-slot="${esc(slot)}"><span>${esc(n)}</span>${isTaken(slot) ? '<span class="tag">juba valitud</span>' : ''}</button>`).join('')}</div>`);
     view.onclick = ev => {
       const b = ev.target.closest('button[data-slot]'); if (!b) return;
       const slot = b.dataset.slot;
-      show(`<div class="card"><h1>${esc(nameOf(slot))}</h1><p>Kas see oled sina?</p><div class="row"><button class="btn sec" id="no">Ei</button><button class="btn" id="yes">Jah, see olen mina</button></div></div>`);
+      show(`<div class="card"><h1>${esc(nameOf(slot))}</h1><p>Kas see oled sina?</p>${isTaken(slot) ? '<p class="muted" id="takenWhy">Selle nimega on telefon juba seotud. Kui valisid selle varem ise, ei ole see brauser valikut meeles pidanud (näiteks privaatne aken või teine brauser). Jätkamiseks on vaja õpetaja luba.</p>' : ''}<div class="row"><button class="btn sec" id="no">Ei</button><button class="btn" id="yes">Jah, see olen mina</button></div></div>`);
       document.getElementById('no').onclick = () => pick(taken);
       document.getElementById('yes').onclick = async () => {
         card('', '', 'Salvestan…');
         let r; try { r = await KOH.rpc('koh_bind', { p_session: session, p_device: device, p_slot: slot }); } catch (e) { return failed(); }
         if (r.status === 'ok') return ok(r);
         if (r.status === 'pending') return pending(slot, r.why, () => pick(taken));
-        if (r.status === 'expired') return expired();
+        if (r.status === 'expired') return stale();
         if (r.status === 'ended') return card('bad', '', 'Tund on lõpetatud', '<p>Kohalolekut enam ei märgita.</p>');
         failed();
       };

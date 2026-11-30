@@ -35,7 +35,7 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   `~/.config/kohalolek/proov_parool.txt`. Korista enda järelt: kustuta proovitund, eemalda sidumised.
 - **Kutsekoodid:** kõik seni tehtud on kasutatud. Uus:
   `insert into kohalolek.invite (code_hash, note) values (encode(sha256(convert_to('KOOD','utf8')),'hex'), 'märkus');`
-- **Testid:** `npm test` = andmebaasi loogika (PGlite, 77), läbiv test Chrome'is (96), skript jäljendatud Tahvli
+- **Testid:** `npm test` = andmebaasi loogika (PGlite, 77), läbiv test Chrome'is (99), skript jäljendatud Tahvli
   vormil (12). Ekraanipildid `test/shots/`.
 - **Päris Tahvli vormi kontroll** vajab kasutaja sisselogimist. Töövõte: eraldi Chrome
   `--remote-debugging-port=9377 --user-data-dir=<ajutine>` ja `playwright-core` `connectOverCDP`. Reeglid: vormi
@@ -57,6 +57,11 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   järel, teine seade näeb sama, eemaldamine taastab automaatse tulemuse).
 - 27.11.2026: nime lukustamine päris lehel näidistööruumis (lukk püsib, õpilane näeb teadet, „Valisin vale
   nime“, õpetaja keelab ja lubab, seotud telefon skannib edasi ilma küsimata; lõpus lukk ja sidumine eemaldatud).
+
+- 30.11.2026, esimene päris tund (18 telefoni, 4 tundi, uus kontroll): skannimine, uus kontroll ja loa andmine
+  töötasid. Kolmel nimel oli uue kontrolli ajaks teine seadmekood (põhjus teadmata: privaatne aken, skanneri
+  sisebrauser?), ühel neist vahetus kood iga skannimisega. Selle peale tehtud: seotud nimed samas nimekirjas
+  märkega „juba valitud“, teade „Skanni kood uuesti“, varasema skaneeringu kellaaeg loa ribal (CHANGELOG 30.11).
 
 ## Proovimata
 
@@ -114,6 +119,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   ning käivitab varuks `koh_cleanup`. Uinunud projektis `pg_cron` ei jookse.
 - **Kustutamine** eemaldab ainult tunnid (kaskaadiga skaneeringud, parandused, märkmed). Nimekirjad,
   sidumised ja lukud jäävad; kui neile on vaja tähtaega, tuleb see eraldi teha.
+- **„Uus kontroll“ nime valimise ajal:** `koh_bind` nõuab saabumist käimasolevas kontrollis, nii et pooleli olnud
+  valik saab vastuse `expired` ja õpilane peab uuesti skannima (leht ütleb seda). Sama juhtub 10 min möödudes.
+- **Lõpetamata tund** jääb rühma juurde nupuna „Jätka tundi“ ka järgmisel päeval; uut tundi enne ei pakuta.
+  Kustutamise tähtaeg loeb sel juhul tunni algusest.
 - **Nime valimine on nõrk koht** (päris telefoniga järele proovitud 27.11.2026): tundmatu brauser (andmed
   kustutatud, privaatne aken, teine brauser) saab valida iga vaba nime, nii et üks telefon võib märkida mitu
   inimest. Õpetaja luba küsitakse ainult juba seotud või lukustatud nime puhul. Lahendus otsustamata: iga uus

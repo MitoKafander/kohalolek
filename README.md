@@ -91,6 +91,10 @@ Krüpteeritud andmed on endiselt isikuandmed.
 Kood kehtib kuni 30 sekundit ja iga telefon on seotud ühe nimega, nii et sõbrale saadetud pilt ei
 tööta. Uue telefoni sidumise juba seotud või lukustatud nimega peab õpetaja lubama.
 
+Kui telefon on oma seadmekoodi kaotanud (privaatne aken, teine brauser, kustutatud andmed), küsib leht
+nime uuesti. Õpilane leiab oma nime samast nimekirjast märkega „juba valitud“, valib selle ja õpetaja
+vajutab „Luba“. Varasemad skaneeringud jäävad alles ja kohalolek läheb kirja skaneerimise kellaajaga.
+
 Teadaolev nõrk koht: brauser, mille andmed on kustutatud (või privaatne aken, teine brauser), on serveri
 jaoks uus telefon ja saab valida iga vaba, lukustamata nime. Nii võib üks telefon märkida kohale ka
 puuduva kaaslase. Seda saab kitsendada puudujate nimede lukustamisega; ekraanil olev „Kohal 23 / 25“

@@ -70,13 +70,16 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - Õpilane, kes on Tahvli kandes, aga mitte andmetes (rida jääb muutmata, aruanne nimetab ta): ainult
   jäljendatud vormil.
 - Vivaldi brauser (teisel õpetajal ei ilmunud nimekirjanupp; pärast 0.1.1 parandust tagasisidet pole).
+- Õpetaja loa ribal lause „Sama nimi skaneeris selles tunnis juba kell …“ (30.11): ainult läbivas testis, päris
+  lehel mitte (näidistööruumi proovis polnud varasemat skaneeringut).
 
 ## Järgmised sammud
 
 0. **Enne päris õpilastega kasutamist peab kool rakenduse heaks kiitma** (vt README „Enne kasutuselevõttu koolis“;
    kontrolli tulemus ja allikad on töökeskkonna mälus). Tehniliselt lahendamata sellest: õpilastele mõeldud
    teavitustekst õpilase lehel (praegu üks lause jaluses).
-1. Esimese päris tunni tagasiside ja sellest tulenevad parandused.
+1. Päris tunni tagasiside jätkub. 30.11 järel lahtine: miks kolmel õpilasel seadmekood kadus (privaatne aken,
+   QR-skanneri sisebrauser?) — kasutaja võiks neilt küsida; kui põhjus on sisebrauser, lisada õpilase lehele juhis.
 2. Kasutaja otsust ootavad parandused (pakutud, vastust pole; ära alusta küsimata): iga uus sidumine õpetaja
    loaga või nupp „Lukusta kõik vabad nimed“; nupp „Märgi mind kohal“ õpilase lehel (iPhone'i 7 päeva reegel).
    Taust: komistuskivid „Nime valimine on nõrk koht“ ja „iPhone'i Safari“.

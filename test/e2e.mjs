@@ -336,6 +336,45 @@ for (let i = 0; i < 5; i++) {
   await T.waitForSelector('button[data-act=copy-tahvel]', { timeout: 8000 });
 }
 ok(true, 'end → summary is reliable when it races the background poll (5 rounds)');
+// --- parooli vahetamine sisselogitud seadmes (vana parooli ei küsita) ---
+{
+  const snap = async () => JSON.stringify((await db.query(`select g.slots, g.locked, g.list_enc, (select json_agg(b.* order by b.slot) from kohalolek.binding b where b.group_id = g.id) as b from kohalolek.grp g order by g.id`)).rows);
+  const noteIds = async () => (await db.query(`select count(*)::int as n from kohalolek.note`)).rows[0].n;
+  await T.click('button[data-act=home]'); await T.waitForSelector('#pwForm', { state: 'attached' });
+  const card0 = await T.textContent('.card .small'), before = await snap(), notes0 = await noteIds();
+  ok(notes0 > 0, 'there are notes to re-encrypt: ' + notes0);
+  await T.click('summary:has-text("Sisselogimine ja parool")');
+  ok((await T.textContent('details[open]')).includes('opetaja-proov') && (await T.textContent('details[open]')).includes('See seade on meelde jäetud'), 'home shows the workspace name and that this device is remembered');
+  await T.fill('#nPw', 'uus-parool-12'); await T.fill('#nPw2', 'teine-parool-1'); await T.click('#pwForm button'); await T.waitForSelector('#pwMsg .banner.crit');
+  await T.screenshot({ path: SHOTS + '/15-password.png', fullPage: true });
+  await T.fill('#nPw2', 'uus-parool-12'); await T.click('#pwForm button');
+  await T.waitForSelector('.banner:has-text("Parool vahetatud")', { timeout: 20000 });
+  ok(await snap() === before && await noteIds() === notes0, 'bindings, locks, student list and notes are kept');
+  await T.reload(); await T.waitForSelector('button[data-act=history]');
+  ok(await T.textContent('.card .small') === card0, 'same device stays logged in after reload, roster readable');
+  // teine seade (vana võti) logitakse välja
+  await T2.click('button[data-act=home]'); await T2.waitForSelector('#loginForm', { timeout: 9000 });
+  ok((await T2.textContent('#lMsg')).includes('ei kehti enam'), 'other device is logged out with an explanation');
+  const login = async pw => { await T2.fill('#lCode', 'Õpetaja Proov'); await T2.fill('#lPw', pw); await T2.click('button[type=submit]'); };
+  await login('salajane-parool-1'); await T2.waitForSelector('#lMsg .banner:has-text("Vale")', { timeout: 20000 });
+  await login('uus-parool-12'); await T2.waitForSelector('button[data-act=history]', { timeout: 20000 });
+  ok(await T2.textContent('.card .small') === card0, 'old password rejected, new password opens the roster on another device');
+  await T2.click('button[data-act=history]'); await T2.click('.list button'); await T2.waitForSelector('button[data-act=copy-tahvel]');
+  await T2.waitForTimeout(500);
+  const bad = await T2.evaluate(async () => { const a = JSON.parse(localStorage.getItem('koh-auth') || sessionStorage.getItem('koh-auth')); const b = await KOH.rpc('koh_ws_blobs', { p_code: a.code, p_auth: a.auth }); let n = 0; for (const x of b.notes) { try { await KOH.decrypt(a.enc, x.blob); } catch (e) { n++; } } return b.notes.length ? n : -1; });
+  ok(bad === 0, 'every note opens with the new key: ' + bad);
+  // sama brauseri teine aken vana võtmega võtab uue võtme ise, mitte ei logi välja
+  const T3 = await tctx.newPage(); watch(T3, 'teacher3'); await T3.goto(base + '/opetaja/'); await T3.waitForSelector('#pwForm', { state: 'attached' });
+  await T.click('summary:has-text("Sisselogimine ja parool")'); await T.fill('#nPw', 'kolmas-parool-1'); await T.fill('#nPw2', 'kolmas-parool-1'); await T.click('#pwForm button');
+  await T.waitForSelector('.banner:has-text("Parool vahetatud")', { timeout: 20000 });
+  await T3.click('button[data-act=history]'); await T3.click('button[data-act=home]'); await T3.waitForTimeout(1500);
+  ok(!(await T3.$('#loginForm')) && await T3.textContent('.card .small') === card0, 'another tab of the same browser picks up the new key');
+  // kasutatud kutsekood: selge teade
+  await T2.click('button[data-act=home]'); await T2.waitForSelector('#loginForm', { timeout: 9000 }); await T2.click('button[data-tab=create]');
+  await T2.fill('#lCode', 'uus-ruum'); await T2.fill('#lPw', 'salajane-parool-1'); await T2.fill('#lPw2', 'salajane-parool-1'); await T2.fill('#lInv', 'kutse-test'); await T2.click('button[type=submit]');
+  await T2.waitForSelector('#lMsg .banner:has-text("juba kasutatud")', { timeout: 20000 });
+  ok(true, 'used invite code explained');
+}
 // server ei näe nimesid
 const leak = (await db.query(`select roster_enc || list_enc as blob from kohalolek.grp`)).rows[0].blob;
 ok(!/Näidis|Brita/.test(leak), 'no names in server blobs');

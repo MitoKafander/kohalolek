@@ -1,5 +1,16 @@
 # Muudatuste ajalugu
 
+## 2026-12-03
+
+### Parooli vahetamine sisselogitud seadmes
+Tagasiside: õpetaja ei mäletanud parooli ja kartis akent sulgeda; sama kutsekoodiga uue tööruumi loomine ei töötanud.
+- Rühmade lehel uus kaart „Sisselogimine ja parool“: tööruumi nimi, kas see seade on meelde jäetud, ja uue parooli
+  panemine. Vana parooli ei küsita. Rühmad, sidumised, lukud, tunnid ja märkmed jäävad alles; teised seadmed
+  logitakse välja (koos selgitusega, varem ilma).
+- Server: kaks uut funktsiooni (`…_rekey.sql`): `koh_ws_blobs` ja `koh_ws_rekey`. Olemasolevaid ei muudetud.
+- Kasutatud kutsekoodi teade ütleb nüüd, et üks kood teeb ühe tööruumi ja olemasolevasse tuleb sisse logida.
+- Sama brauseri teine aken võtab vahetatud parooli järel uue võtme ise.
+
 ## 2026-11-30
 
 ### Nime uuesti valimine on selgem

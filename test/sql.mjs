@@ -161,6 +161,32 @@ await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'bbbb', p_on: true });
 await rpc('koh_group_save', { ...C, p_id: gs.id, p_label: 'G1', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['cccc'] });
 await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'cccc', p_on: true });
 ok((await rpc('koh_ws_login', C)).groups[0].locked.join() === 'cccc', 'lock of a removed slot is pruned');
+// parooli vahetamine: kõik või mitte midagi
+{
+  const A2 = 'c'.repeat(64), N = { ...C, p_auth: A2 };
+  const one = async q => (await db.query(q)).rows[0];
+  ok((await rpc('koh_ws_blobs', { ...C, p_auth: 'b'.repeat(64) })).err === 'auth', 'blobs need auth');
+  const sR = await rpc('koh_session_start', { ...C, p_group: gs.id, p_start_at: new Date().toISOString(), p_ontime: 5, p_teacher: null });
+  const n1 = await rpc('koh_note_add', { ...C, p_session: sR.id, p_blob: 'vana1' });
+  await rpc('koh_ws_settings', { ...C, p_settings: 'tüübid-vana' });
+  const foreign = JSON.stringify((await db.query(`select n.id, n.blob from kohalolek.note n join kohalolek.session s on s.id = n.session_id join kohalolek.grp g on g.id = s.group_id join kohalolek.workspace w on w.id = g.workspace_id where w.code <> 'test' order by 1`)).rows);
+  const b = await rpc('koh_ws_blobs', C);
+  ok(b.ok && b.groups.length === 1 && b.settings_enc === 'tüübid-vana' && b.notes.some(n => n.id === n1.id && n.blob === 'vana1'), 'blobs returns everything encrypted with the teacher key');
+  const groups = Object.fromEntries(b.groups.map(g => [g.id, { old: g.blob, new: 'uus-' + g.blob }])), notes = Object.fromEntries(b.notes.map(n => [n.id, 'uus-' + n.blob]));
+  const args = { ...C, p_new_auth: A2, p_settings_old: b.settings_enc, p_settings: 'tüübid-uus', p_groups: groups, p_notes: notes };
+  ok((await rpc('koh_ws_rekey', { ...args, p_auth: 'b'.repeat(64) })).err === 'auth', 'rekey needs the current auth');
+  ok((await rpc('koh_ws_rekey', { ...args, p_new_auth: 'lühike' })).err === 'newauth', 'bad new auth rejected');
+  ok((await rpc('koh_ws_rekey', { ...args, p_settings_old: 'muu' })).err === 'stale', 'settings changed meanwhile → stale');
+  ok((await rpc('koh_ws_rekey', { ...args, p_groups: {} })).err === 'stale', 'missing group → stale');
+  ok((await rpc('koh_ws_rekey', { ...args, p_groups: { [gs.id]: { old: 'muu', new: 'x' } } })).err === 'stale', 'roster changed meanwhile → stale');
+  ok((await rpc('koh_ws_rekey', { ...args, p_notes: {} })).err === 'stale', 'missing note → stale');
+  ok((await rpc('koh_ws_login', C)).groups[0].roster_enc === b.groups[0].blob && (await rpc('koh_ws_login', N)).err === 'auth', 'failed attempts changed nothing');
+  ok((await rpc('koh_ws_rekey', args)).ok, 'rekey ok');
+  const l = await rpc('koh_ws_login', N);
+  ok((await rpc('koh_ws_login', C)).err === 'auth' && l.ok && l.settings_enc === 'tüübid-uus' && l.groups[0].roster_enc === 'uus-' + b.groups[0].blob && l.groups[0].locked.join() === 'cccc', 'only the new auth works, content replaced, locks kept');
+  ok((await one(`select blob from kohalolek.note where id = '${n1.id}'`)).blob === 'uus-vana1', 'note re-encrypted');
+  ok(JSON.stringify((await db.query(`select n.id, n.blob from kohalolek.note n join kohalolek.session s on s.id = n.session_id join kohalolek.grp g on g.id = s.group_id join kohalolek.workspace w on w.id = g.workspace_id where w.code <> 'test' order by 1`)).rows) === foreign && (await rpc('koh_ws_login', O)).ok, 'other workspace untouched');
+}
 // no table leaks: device ids stored hashed
 const raw = (await db.query(`select device from kohalolek.arrival limit 1`)).rows[0].device;
 ok(/^[0-9a-f]{64}$/.test(raw), 'device stored as hash');

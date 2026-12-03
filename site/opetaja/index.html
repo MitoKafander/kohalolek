@@ -165,6 +165,9 @@ function saveAuth(a, remember) {
     (remember ? sessionStorage : localStorage).removeItem(LS);
   } catch (e) {}
 }
+/* Kas see seade jääb sisselogituks ka pärast akna sulgemist (localStorage), ainult selles aknas (sessionStorage)
+ * või ei salvestunud sisselogimine üldse (brauser keelab). */
+function authKept() { try { return sessionStorage.getItem(LS) ? 'aken' : localStorage.getItem(LS) ? 'seade' : ''; } catch (e) { return ''; } }
 function stopTimers() { timers.forEach(clearInterval); timers = []; }
 function armed(btn) {
   if (btn.dataset.armed === '1') return true;
@@ -244,8 +247,34 @@ async function applyLogin(r) {
 }
 async function refresh() {
   const r = await rpc('koh_ws_login', cred());
-  if (!r.ok) { logout(); return false; }
+  if (!r.ok) { authLost(); return false; }
   await applyLogin(r); return true;
+}
+/* Server lükkas võtme tagasi. Kui parool vahetati sama brauseri teises aknas, on uus võti juba salvestatud: võta see. */
+function authLost() {
+  const a = loadAuth();
+  if (a && A && a.auth !== A.auth) { location.reload(); return; }
+  ui.msg = 'Sisselogimine ei kehti enam. Kui parooli vahetati, logi sisse uue parooliga.';
+  logout();
+}
+/* Parooli vahetamine: kõik õpetaja võtmega krüpteeritud sisu (nimekirjad, tüübid, märkmed) krüpteeritakse uue võtmega
+ * ümber ja server vahetab kõik korraga. Vastus: veateade või '' (õnnestus). */
+async function changePassword(pw) {
+  const b = await rpc('koh_ws_blobs', cred());
+  if (!b.ok) return 'Sisselogimine ei kehti enam. Lae leht uuesti.';
+  const k = await KOH.deriveKeys(A.code, pw);
+  const re = async blob => KOH.encrypt(k.enc, await KOH.decrypt(A.enc, blob));
+  const groups = {}, notes = {};
+  let settings = null;
+  /* Loetamatu nimekirja või tüüpide puhul ei muudeta midagi: muidu läheks vana võti kaotsi. */
+  for (const g of b.groups) { try { groups[g.id] = { old: g.blob, new: await re(g.blob) }; } catch (e) { return `Rühma „${g.label}“ nimekirja ei saa lugeda. Parool jäi samaks.`; } }
+  if (b.settings_enc) { try { settings = await re(b.settings_enc); } catch (e) { return 'Märkuste tüüpe ei saa lugeda. Salvesta tüübid uuesti ja proovi siis. Parool jäi samaks.'; } }
+  for (const n of b.notes) { try { notes[n.id] = await re(n.blob); } catch (e) { notes[n.id] = n.blob; } }   // loetamatu märge jääb, nagu on
+  const r = await rpc('koh_ws_rekey', { ...cred(), p_new_auth: k.auth, p_settings_old: b.settings_enc, p_settings: settings, p_groups: groups, p_notes: notes });
+  if (!r.ok) return r.err === 'stale' ? 'Teine seade muutis samal ajal andmeid. Parool jäi samaks, proovi uuesti.' : 'Parooli ei saanud vahetada. Parool jäi samaks.';
+  const kept = authKept();
+  A = { ...A, auth: k.auth, enc: k.enc }; saveAuth(A, kept !== 'aken');
+  return '';
 }
 function logout() {
   stopTimers(); A = null; G = []; SS = null;
@@ -314,7 +343,7 @@ async function doPoll() {
       for (const n of r.notes || []) if (!noteCache.has(n.id)) { try { noteCache.set(n.id, await KOH.decrypt(A.enc, n.blob)); } catch (e) { noteCache.set(n.id, null); } }
       if (V.view !== 'session' || V.id !== id) return;
       offset = r.now - Date.now(); SS = r;
-    } else if (r.err === 'auth') { logout(); }
+    } else if (r.err === 'auth') { authLost(); }
   } catch (e) { ui.net = false; }
 }
 /* Mille järgi on tunni vaate raam joonistatud. Kui see muutub (tund lõpetati, uus kontroll või lisaandmed
@@ -543,7 +572,7 @@ function vLogin() {
     <label class="chk"><input type="checkbox" id="lRemember" checked> Jäta see seade meelde</label>
     <div id="lMsg">${ui.msg ? `<div class="banner crit">${esc(ui.msg)}</div>` : ''}</div>
     <div class="row"><button class="btn primary" type="submit">${create ? 'Loo tööruum' : 'Logi sisse'}</button></div>
-    <p class="small muted" style="margin:0">${create ? 'Parooli ei saa taastada: sellest tehakse võti, millega õpilaste nimed sinu seadmes krüpteeritakse. Kui parool kaob, tuleb rühmad uuesti sisestada. Kolleegiga ühiseks kasutamiseks jaga talle tööruumi nime ja parooli.' : 'Jagatud arvutis võta linnuke „Jäta see seade meelde“ ära ja logi lõpuks välja.'}</p>
+    <p class="small muted" style="margin:0">${create ? 'Parooli ei saa taastada: sellest tehakse võti, millega õpilaste nimed sinu seadmes krüpteeritakse. Kui parool ununeb, saad selle vahetada seadmes, kus oled veel sisse logitud; kui sellist seadet pole, tuleb rühmad uuesti sisestada. Kolleegiga ühiseks kasutamiseks jaga talle tööruumi nime ja parooli.' : 'Parool ununes? Seadmes, kus oled veel sisse logitud, saad rühmade lehel panna uue. Jagatud arvutis võta linnuke „Jäta see seade meelde“ ära ja logi lõpuks välja.'}</p>
   </form>`;
 }
 function vHome() {
@@ -565,6 +594,14 @@ function vHome() {
     <textarea id="ntTypes" rows="9">${esc(NT.types.map(t => (t.k === 'K' ? '+' : '') + [t.label, t.text, t.oke].join(' | ')).join('\n'))}</textarea>
     <label class="chk"><input type="checkbox" id="ntOke"${NT.oke ? ' checked' : ''}> Lisa märkuse lausesse ÕKE punkt</label>
     <div class="row"><button class="btn primary" data-act="save-types">Salvesta tüübid</button><button class="btn" data-act="reset-types">Taasta vaikimisi</button></div></details>
+  <details class="card"><summary><strong>Sisselogimine ja parool</strong></summary>
+    <p class="small" style="margin:8px 0">Tööruumi nimi: <strong>${esc(A.code)}</strong>. ${{ seade: 'See seade on meelde jäetud: akna sulgemine ja arvuti taaskäivitus ei logi sind välja. Väljalogimine ja brauseri andmete kustutamine logivad.', aken: 'Sisselogimine kehtib ainult selles aknas. Kui akna sulged, küsitakse parooli.' }[authKept()] || 'Brauser ei luba sisselogimist salvestada. Kui lehe sulged või uuesti laed, küsitakse parooli.'}</p>
+    <p class="small muted" style="margin:8px 0">Uue parooli saad panna siin ka siis, kui vana ei mäleta. Rühmad, telefonide sidumised, tunnid ja märkmed jäävad alles. Teised seadmed logitakse välja ja küsivad uut parooli. Ära tee seda tunni ajal.</p>
+    <form id="pwForm" style="display:flex;flex-direction:column;gap:10px"><input type="text" autocomplete="username" value="${esc(A.code)}" readonly hidden>
+      <label class="f">Uus parool (vähemalt 10 märki)<input type="password" id="nPw" autocomplete="new-password" required></label>
+      <label class="f">Uus parool uuesti<input type="password" id="nPw2" autocomplete="new-password" required></label>
+      <div id="pwMsg"></div>
+      <div class="row"><button class="btn primary" type="submit">Vaheta parool</button></div></form></details>
   <p class="small muted" style="margin:0">Nimed krüpteeritakse selles seadmes enne serverisse saatmist. Server näeb ainult juhuslikke koode ja kellaaegu.</p>`;
 }
 function vGroup() {
@@ -682,6 +719,19 @@ async function act(fn, args) { const r = await rpc(fn, { ...cred(), ...args }); 
 /* „Mikk Rosin“ → „mikk-rosin“: sama teisendus loomisel ja sisselogimisel, nii et mõlemad kirjapildid töötavad. */
 const normCode = v => v.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
 document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'pwForm') return;
+  ev.preventDefault();
+  const pw = document.getElementById('nPw').value, btn = ev.target.querySelector('button[type=submit]');
+  const fail = m => { const el = document.getElementById('pwMsg'); if (el) el.innerHTML = `<div class="banner crit">${esc(m)}</div>`; btn.disabled = false; btn.textContent = 'Vaheta parool'; };
+  if (pw.length < 10) return fail('Parool peab olema vähemalt 10 märki.');
+  if (pw !== document.getElementById('nPw2').value) return fail('Paroolid ei kattu.');
+  btn.disabled = true; btn.textContent = 'Vahetan…';
+  let err; try { err = await changePassword(pw); } catch (e) { return fail('Ühendus katkes. Lae leht uuesti: kui see logib su välja, kehtib juba uus parool.'); }
+  if (err) return fail(err);
+  ui.msg = 'Parool vahetatud. Teistes seadmetes logi sisse uue parooliga.';
+  if (V.view === 'home') { render(); scrollTo(0, 0); }
+});
+document.addEventListener('submit', async ev => {
   if (ev.target.id !== 'loginForm') return;
   ev.preventDefault();
   const v = id => (document.getElementById(id) || {}).value || '';
@@ -701,7 +751,7 @@ document.addEventListener('submit', async ev => {
     const k = await KOH.deriveKeys(code, pw);
     if (create) {
       const r = await rpc('koh_ws_create', { p_code: code, p_auth: k.auth, p_invite: inv });
-      if (!r.ok) return fail({ taken: 'See tööruumi nimi on juba võetud.', invite: 'Kutsekood ei kehti.', code: 'Tööruumi nimi ei sobi.' }[r.err] || 'Tööruumi ei saanud luua.');
+      if (!r.ok) return fail({ taken: 'See tööruumi nimi on juba võetud.', invite: 'Kutsekood ei kehti või on juba kasutatud (üks kood teeb ühe tööruumi). Kui tööruum on sul olemas, vali „Logi sisse“.', code: 'Tööruumi nimi ei sobi.' }[r.err] || 'Tööruumi ei saanud luua.');
     }
     const r = await rpc('koh_ws_login', { p_code: code, p_auth: k.auth });
     if (!r.ok) return fail('Vale tööruumi nimi või parool.');

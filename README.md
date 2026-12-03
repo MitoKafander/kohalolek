@@ -67,7 +67,9 @@ ainult ühe). Tüüpe ja lauseid saab muuta rühmade lehel („Märkuste ja kiit
 ## Andmed ja privaatsus
 
 - Nimed krüpteeritakse õpetaja brauseris enne serverisse saatmist. Võti tuletatakse õpetaja paroolist
-  ja serverisse ei jõua. Parooli ei saa taastada.
+  ja serverisse ei jõua. Parooli ei saa taastada, aga seadmes, kus oled sisse logitud, saad panna uue:
+  rühmade lehel „Sisselogimine ja parool“ (vana parooli ei küsita). Seega: sisselogitud arvutit ära jäta
+  valveta.
 - Server hoiab juhuslikke kohakoode, telefoni juhusliku seadmekoodi räsi ja skaneerimise kellaaegu.
 - Märkused ja kiitused (kes, mille eest) ning tüüpide laused on samuti krüpteeritud. Server näeb ainult
   seda, mitu märget tunnis on ja millal need tehti.
@@ -120,4 +122,4 @@ npm test        # andmebaasi loogika (PGlite) + läbiv test Chrome'is + Tahvli s
 
 Paigaldus: migratsioonid kaustas `supabase/migrations/` käivitatakse Supabase'i halduse API kaudu (vt
 RESUME_HERE.md), `site/config.js` sisaldab projekti aadressi ja avalikku võtit, GitHub Pages avaldab kausta
-`site/` igal `main` push'il. Uue tööruumi loomiseks on vaja kutsekoodi (tabel `kohalolek.invite`, hoitakse räsina).
+`site/` igal `main` push'il. Uue tööruumi loomiseks on vaja kutsekoodi (üks kood = üks tööruum; tabel `kohalolek.invite`, hoitakse räsina).

@@ -109,7 +109,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   tähesuurus ja nimeosade järjekord ei loe). Kasutajale: README „Kui rühma tuleb uus õpilane“.
 - **Vahetuv kood:** 10 s aken ja sama arvutus peab klappima SQL-is (`kohalolek.token`) ja JS-is (`KOH.token`).
 - **Tööruumi nime teisendus** (`normCode`) peab olema loomisel ja sisselogimisel sama, sest nimi on võtme sool.
-  Parool ei ole taastatav.
+  Parool ei ole taastatav, küll aga vahetatav sisselogitud seadmes (`changePassword` → `koh_ws_rekey`).
+- **Uus õpetaja võtmega (`A.enc`) krüpteeritud väli** tuleb lisada ka `koh_ws_blobs` ja `koh_ws_rekey` funktsiooni
+  ning `changePassword`-i, muidu jääb see parooli vahetamisel vana võtme alla ja on kadunud. Praegu: `grp.roster_enc`,
+  `workspace.settings_enc`, `note.blob`. (`list_enc` on rühma võtmega ja ei muutu.)
 - **Tahvli skript:** iga muudatusega tõsta `@version`, muidu Tampermonkey ei uuenda. Liigi ja mahu valikud
   leitakse eestikeelse teksti järgi („Tund“, „Auditoorne õpe“); muu keelega Tahvlis jäävad need täitmata ja
   aruanne ütleb seda. Kuupäev: `input` + `InputEvent` + Enter (lihtsalt väärtuse seadmine ei jää külge).

@@ -209,7 +209,7 @@ await T.waitForFunction(() => document.getElementById('noteCount').textContent =
 ok(await cell('Näidis Brita', 'Telefon').textContent() === '2' && await cell('Näidis Aleksander', 'Segab').textContent() === '+', 'notes: counts shown, undo removes the last one');
 ok(await cell('Näidis Carl', 'Tubli').getAttribute('class').then(c => c.includes('k1')), 'praise cells are styled as praise');
 const sent = await T.locator('#matrix .txt').allTextContents();
-ok(sent.length === 3 && /^Kasutas tunnis telefoni ilma õpetaja loata \(2 korda, kell \d\d\.\d\d, \d\d\.\d\d; ÕKE p 23\.4\.10\)\.$/.test(sent[0]) && sent[1] === 'Töötas tunnis keskendunult ja tegi ettenähtud töö ära.' && /^Magas tunnis \(kell \d\d\.\d\d; ÕKE p 23\.4\.20\)\. Aitas kaasõpilasi\.$/.test(sent[2]), 'sentences for Tahvel: ' + JSON.stringify(sent));
+ok(sent.length === 3 && /^Kasutas tunnis telefoni ilma õpetaja loata \(2 korda, kell \d\d\.\d\d, \d\d\.\d\d\)\.$/.test(sent[0]) && sent[1] === 'Töötas tunnis keskendunult ja tegi ettenähtud töö ära.' && /^Magas tunnis \(kell \d\d\.\d\d\)\. Aitas kaasõpilasi\.$/.test(sent[2]), 'sentences for Tahvel: ' + JSON.stringify(sent));
 await T.setViewportSize({ width: 390, height: 800 });
 ok(!(await T.isVisible('#startAt')) && await T.isVisible('table.mx'), 'phone width: lesson settings hidden in the notes view');
 await T.setViewportSize({ width: 1280, height: 800 });
@@ -291,10 +291,13 @@ ok((await T2.inputValue('#gNames')).includes('Näidis Diana'), 'second device de
 await T2.click('button[data-act=home]'); await T2.waitForSelector('#ntTypes', { state: 'attached' });
 await T2.evaluate(() => { document.querySelector('details.card').open = true; });
 await T2.fill('#ntTypes', 'Telefon | kasutas tunnis telefoni ilma õpetaja loata | 23.4.10\nHilineb | tuli pausilt hilinemisega tundi\n+Tubli | töötas tunnis keskendunult');
+ok(!(await T2.isChecked('#ntOke')), 'ÕKE paragraph is off by default');
+await T2.check('#ntOke', { force: true });
 await T2.click('button[data-act=save-types]'); await T2.waitForSelector('.banner');
 ok((await T2.textContent('.banner')).includes('salvestatud'), 'note types saved');
 await T.click('button[data-act=home]'); await T.waitForSelector('#ntTypes', { state: 'attached' });
 ok((await T.inputValue('#ntTypes')).includes('Hilineb | tuli pausilt') && (await T.inputValue('#ntTypes')).split('\n').length === 3, 'note types reach the other device');
+ok(await T.isChecked('#ntOke'), 'ÕKE paragraph, once turned on, is remembered on the other device');
 // kaks õpetaja seadet samas tunnis: teises seadmes tehtud muudatused jõuavad esimesse
 await T.waitForSelector('button[data-act=start]'); await T.click('button[data-act=start]');
 await T.waitForFunction(() => window.__kohUrl && document.querySelector('#qr svg'));

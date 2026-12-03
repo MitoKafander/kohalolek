@@ -59,10 +59,11 @@ väiketähed ning ees- ja perekonnanime järjekord ei loe, kirjapilt peab klappi
 
 Tunni vaates on teine vahekaart „Märkmed“: tabel õpilane × tüüp (Telefon, Räägib, Segab, Magab, Klapid,
 Ei tööta, Tubli, Aitas). Puudutus lisab märke kellaajaga; „Võta tagasi“ ja „Kustuta“ eemaldavad. Märgetest
-tehakse lause, nt „Kasutas tunnis telefoni ilma õpetaja loata (2 korda, kell 09.12, 09.40; ÕKE p 23.4.10).“,
+tehakse lause, nt „Kasutas tunnis telefoni ilma õpetaja loata (2 korda, kell 09.12, 09.40).“,
 mis läheb koos kohalolekuga Tahvli kande selgituse lahtrisse linnukesega „Märkus“ või „Kiitus“. Kui õpilasel
 on samas tunnis nii märkus kui kiitus, lähevad mõlemad laused teksti ja linnuke on „Märkus“ (Tahvel lubab
 ainult ühe). Tüüpe ja lauseid saab muuta rühmade lehel („Märkuste ja kiituste tüübid“).
+ÕKE punkt lisatakse lausesse ainult siis, kui sealne linnuke on sisse lülitatud (vaikimisi väljas).
 
 ## Andmed ja privaatsus
 

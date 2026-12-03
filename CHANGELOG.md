@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+### ÕKE punkt märkuse lauses on vaikimisi väljas
+- Uues tööruumis ja pärast nuppu „Taasta vaikimisi“ on linnuke „Lisa märkuse lausesse ÕKE punkt“ tühi. Tööruum, kus
+  tüübid on juba salvestatud, jääb oma salvestatud valiku juurde; seal saab linnukese käsitsi ära võtta.
+- Serverit ei muudetud.
+
 ### Parooli vahetamine sisselogitud seadmes
 Tagasiside: õpetaja ei mäletanud parooli ja kartis akent sulgeda; sama kutsekoodiga uue tööruumi loomine ei töötanud.
 - Rühmade lehel uus kaart „Sisselogimine ja parool“: tööruumi nimi, kas see seade on meelde jäetud, ja uue parooli

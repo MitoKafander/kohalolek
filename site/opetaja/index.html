@@ -147,7 +147,7 @@ let SS = null;           // käimasoleva/avatud tunni seis serverist
 let offset = 0;          // serveri kell miinus selle seadme kell
 let timers = [];
 let lastQrKey = '';
-let NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: true };   // tööruumi seaded
+let NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: false };   // tööruumi seaded (oke = ÕKE punkt lauses, vaikimisi väljas)
 let RET = null;          // mitu päeva pärast tundi server tunni andmed kustutab (null = vanem server)
 const noteCache = new Map();   // märke id → lahti krüpteeritud {s: koht, t: tüüp, at: aeg}
 const ui = { tab: 'login', msg: '', openSlot: null, hide: false, net: true, frame: '', hold: null, pane: 'koh' };
@@ -234,9 +234,9 @@ const cleanName = n => n.replace(/^\s*\d+[.)]\s*/, '').replace(/\s+/g, ' ').trim
 /* ---------- sisselogimine ja rühmad ---------- */
 async function applyLogin(r) {
   offset = r.now - Date.now();
-  NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: true };
+  NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: false };
   RET = Number.isInteger(r.retain_days) ? r.retain_days : null;
-  if (r.settings_enc) { try { const o = await KOH.decrypt(A.enc, r.settings_enc); if (o && Array.isArray(o.types) && o.types.length) NT = { types: o.types, oke: o.oke !== false }; } catch (e) {} }
+  if (r.settings_enc) { try { const o = await KOH.decrypt(A.enc, r.settings_enc); if (o && Array.isArray(o.types) && o.types.length) NT = { types: o.types, oke: o.oke === true }; } catch (e) {} }
   const out = [];
   for (const g of r.groups) {
     let roster;
@@ -807,7 +807,7 @@ document.addEventListener('click', async ev => {
         return { id: ex ? ex.id : Math.random().toString(36).slice(2, 7), label: p[0].slice(0, 20), text: (p[1] || p[0].toLowerCase()).slice(0, 300), oke: (p[2] || '').slice(0, 20), k };
       }).filter(Boolean).slice(0, 14);
       if (!types.length) return;
-      const next = { types, oke: a === 'reset-types' ? true : document.getElementById('ntOke').checked };
+      const next = { types, oke: a === 'reset-types' ? false : document.getElementById('ntOke').checked };
       let r = null; try { r = await rpc('koh_ws_settings', { ...cred(), p_settings: await KOH.encrypt(A.enc, next) }); } catch (e) {}
       if (r && r.ok) { NT = next; ui.msg = 'Tüübid salvestatud.'; } else ui.msg = 'Tüüpe ei saanud salvestada (serveri uuendus tegemata?).';
       render();

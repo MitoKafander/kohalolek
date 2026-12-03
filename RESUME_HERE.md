@@ -33,9 +33,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   kontrolli avalikust API-st, et uus funktsioon vastab (vale parooliga peab tulema 200 ja `err: auth`, mitte 404).
 - **Näidistööruum** `proov` (rühm NÄIDIS, väljamõeldud nimed) on päris lehe proovimiseks. Parool:
   `~/.config/kohalolek/proov_parool.txt`. Korista enda järelt: kustuta proovitund, eemalda sidumised.
-- **Kutsekoodid:** kõik seni tehtud on kasutatud. Uus:
+- **Kutsekoodid:** üks kood = üks tööruum; kõik seni tehtud on kasutatud. Parooli unustajale uut koodi ei ole vaja,
+  kui tal on kuskil sisselogitud seade (rühmade leht → „Sisselogimine ja parool“). Uus:
   `insert into kohalolek.invite (code_hash, note) values (encode(sha256(convert_to('KOOD','utf8')),'hex'), 'märkus');`
-- **Testid:** `npm test` = andmebaasi loogika (PGlite, 77), läbiv test Chrome'is (99), skript jäljendatud Tahvli
+- **Testid:** `npm test` = andmebaasi loogika (PGlite, 90), läbiv test Chrome'is (108), skript jäljendatud Tahvli
   vormil (12). Ekraanipildid `test/shots/`.
 - **Päris Tahvli vormi kontroll** vajab kasutaja sisselogimist. Töövõte: eraldi Chrome
   `--remote-debugging-port=9377 --user-data-dir=<ajutine>` ja `playwright-core` `connectOverCDP`. Reeglid: vormi
@@ -62,6 +63,9 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   töötasid. Kolmel nimel oli uue kontrolli ajaks teine seadmekood (põhjus teadmata: privaatne aken, skanneri
   sisebrauser?), ühel neist vahetus kood iga skannimisega. Selle peale tehtud: seotud nimed samas nimekirjas
   märkega „juba valitud“, teade „Skanni kood uuesti“, varasema skaneeringu kellaaeg loa ribal (CHANGELOG 30.11).
+
+- 03.12.2026: parooli vahetamine päris lehel näidistööruumis (vahetus, uuesti laadimine, uus parool teises brauseris,
+  vana parool ei kehti, teine seade logitakse välja; lõpus algne parool tagasi pandud).
 
 ## Proovimata
 

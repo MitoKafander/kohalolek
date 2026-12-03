@@ -36,7 +36,7 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - **Kutsekoodid:** üks kood = üks tööruum; kõik seni tehtud on kasutatud. Parooli unustajale uut koodi ei ole vaja,
   kui tal on kuskil sisselogitud seade (rühmade leht → „Sisselogimine ja parool“). Uus:
   `insert into kohalolek.invite (code_hash, note) values (encode(sha256(convert_to('KOOD','utf8')),'hex'), 'märkus');`
-- **Testid:** `npm test` = andmebaasi loogika (PGlite, 90), läbiv test Chrome'is (108), skript jäljendatud Tahvli
+- **Testid:** `npm test` = andmebaasi loogika (PGlite, 90), läbiv test Chrome'is (110), skript jäljendatud Tahvli
   vormil (12). Ekraanipildid `test/shots/`.
 - **Päris Tahvli vormi kontroll** vajab kasutaja sisselogimist. Töövõte: eraldi Chrome
   `--remote-debugging-port=9377 --user-data-dir=<ajutine>` ja `playwright-core` `connectOverCDP`. Reeglid: vormi
@@ -79,6 +79,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 
 ## Järgmised sammud
 
+> **Otsus 03.12.2026:** seda rakendust arendatakse koos teise, privaatses repos oleva versiooniga, kuni see on kättesaadav
+> kõigile praegustele kasutajatele. Uus asi või parandus, mis mõlemas mõtet omab, tehakse mõlemas. Võrdlustabel ja
+> teise versiooni seis: `../intra/RESUME_HERE.md` (ainult töökeskkonnas, avalikku reposse seda ei kopeeri).
+
 0. **Enne päris õpilastega kasutamist peab kool rakenduse heaks kiitma** (vt README „Enne kasutuselevõttu koolis“;
    kontrolli tulemus ja allikad on töökeskkonna mälus). Tehniliselt lahendamata sellest: õpilastele mõeldud
    teavitustekst õpilase lehel (praegu üks lause jaluses).
@@ -87,7 +91,8 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 2. Kasutaja otsust ootavad parandused (pakutud, vastust pole; ära alusta küsimata): iga uus sidumine õpetaja
    loaga või nupp „Lukusta kõik vabad nimed“; nupp „Märgi mind kohal“ õpilase lehel (iPhone'i 7 päeva reegel).
    Taust: komistuskivid „Nime valimine on nõrk koht“ ja „iPhone'i Safari“.
-3. Kasutajalt vastuseta: kas tuua siia perioodi kokkuvõte rühmajuhendajale (Tunnimärkmetes oli) ja kas teha
+3. Kasutajalt vastuseta: kas pakkuda varasema päeva lõpetamata tunni puhul „Jätka tundi“ kõrval ka „Alusta uut tundi“
+   (pakutud 03.12); kas tuua siia perioodi kokkuvõte rühmajuhendajale (Tunnimärkmetes oli) ja kas teha
    tunniplaanist eeltäitmine ka teise õpetaja tundidele (praegu ainult ühe õpetaja tunniplaan).
 4. Andmebaasi võti aegub kunagi: siis palu uus samade õigustega ja lase kleepida tühja faili (`open -e`).
 5. Ideed, mida pole küsitud: asenduste arvestamine

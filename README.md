@@ -4,8 +4,8 @@ QR-põhine kohaloleku märkimine tunnis. Õpetaja näitab ekraanil vahetuvat QR-
 selle telefoniga ja on nimekirjas kohal. Tunni lõpus saab tulemuse ühe klõpsuga Tahvli päevikukande
 vormi, kus õpetaja selle üle vaatab ja ise salvestab.
 
-**Seis 27.11.2026:** leht, server ja Tahvli skript (0.3.0) töötavad; 27.11 lisandusid tunnikaupa käsitsi
-parandus ja nime lukustamine. Terve klassiga tunni kohta tagasisidet veel ei ole.
+**Seis 03.12.2026:** leht, server ja Tahvli skript (0.3.0) töötavad ja on päris tundides kasutusel. 03.12 lisandus
+parooli vahetamine sisselogitud seadmes; ÕKE punkt märkuse lauses on nüüd vaikimisi väljas.
 Arendust jätkates loe esmalt [RESUME_HERE.md](RESUME_HERE.md); muudatused on [CHANGELOG.md](CHANGELOG.md)-s.
 
 ## Osad

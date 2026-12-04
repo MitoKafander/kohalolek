@@ -67,6 +67,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - 03.12.2026: parooli vahetamine päris lehel näidistööruumis (vahetus, uuesti laadimine, uus parool teises brauseris,
   vana parool ei kehti, teine seade logitakse välja; lõpus algne parool tagasi pandud).
 
+- 04.12.2026: loa küsimus päris lehel näidistööruumis (peidetud nimed: küsija nimi loetav; keritud leht: küsimus ekraanil;
+  täisekraan: QR-i kõrval, „Keela“ töötab täisekraanilt lahkumata; lõpus sidumine ja proovitund eemaldatud). 4:3 ja püstine
+  täisekraan ning kitsas aken ainult läbivas testis.
+
 ## Proovimata
 
 - Päris tund: terve klass korraga, kooli Wi-Fi, iPhone'id, mitmetunnine päev algusest lõpuni.

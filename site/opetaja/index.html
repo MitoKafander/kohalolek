@@ -81,6 +81,15 @@ label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:p
 .pb:disabled{opacity:.5;cursor:default}
 .grp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .hidden-names .n{filter:blur(7px)}
+.hidden-names .n.ask{filter:none}
+/* Loa küsimused peavad olema näha ka siis, kui nimed on peidus, leht on keritud või QR on täisekraanil, aga mitte QR-i peal:
+   laial ekraanil nimekirja kaardis (kerides jääb ekraani ülaserva), kitsal ekraanil ja täisekraanil QR-i all või kõrval. */
+.claims{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.claims:empty{display:none}
+#claims{position:sticky;top:8px;z-index:3}
+#claims .banner{box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.qrpane:fullscreen #qclaims{position:absolute;top:3vh;right:2vw;width:calc((100vw - min(92vw,78vh)) / 2 - 4vw);max-height:94vh;overflow:auto}
+@media (max-aspect-ratio:1/1){.qrpane:fullscreen #qclaims{position:static;width:100%;max-height:none}.qrpane:fullscreen.ask #qr{max-width:min(92vw,50vh)}}
 /* telefonis märkmete vaates jääb tunni seadete plokk peitu, et tabel oleks kohe ees (seaded on vahekaardil Kohalolek) */
 @media (max-width:860px){.mark .sets{display:none}}
 .panes{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px}
@@ -643,10 +652,11 @@ function vSession() {
   <div class="row between"><div class="panes"><button data-act="pane" data-pane="koh" aria-current="${ui.pane !== 'mark'}">Kohalolek</button><button data-act="pane" data-pane="mark" aria-current="${ui.pane === 'mark'}">Märkmed <span id="noteCount"></span></button></div>
     ${ui.pane === 'mark' ? `<label class="chk"><input type="checkbox" id="hideNames"${ui.hide ? ' checked' : ''}> Peida nimed</label>` : ''}</div>
   <div id="net"></div>
-  ${ui.pane === 'mark' ? `<section class="card"><div id="matrix"></div>${ended ? `<div class="row"><button class="btn primary" data-act="copy-tahvel">Kopeeri Tahvli jaoks</button><button class="btn" data-act="copy-text">Kopeeri tekstina</button></div>` : ''}</section>` : `
+  ${ui.pane === 'mark' ? `<section class="card"><div class="claims" id="claims"></div><div id="matrix"></div>${ended ? `<div class="row"><button class="btn primary" data-act="copy-tahvel">Kopeeri Tahvli jaoks</button><button class="btn" data-act="copy-text">Kopeeri tekstina</button></div>` : ''}</section>` : `
   <div class="split">
     <section class="card qrpane" id="qrpane">
       ${ended ? `<h2>Tund on lõpetatud</h2>` : `<div id="qr"></div><div class="small muted">Ava telefoni kaamera ja skanni kood · <span class="mono" id="clock"></span><span id="roundLbl"></span></div>`}
+      <div class="claims" id="qclaims"></div>
       <div class="count mono" id="count"></div>
       <div class="stats" id="stats"></div>
       <div class="row" style="justify-content:center">
@@ -656,7 +666,7 @@ function vSession() {
     </section>
     <section class="card">
       <div class="row between"><h2>Nimekiri</h2><label class="chk"><input type="checkbox" id="hideNames"${ui.hide ? ' checked' : ''}> Peida nimed</label></div>
-      <div id="claims"></div>
+      <div class="claims" id="claims"></div>
       <div class="list" id="list"></div>
       <p class="small muted" style="margin:0">K = kohal, H = hilines (alla 15 min), P = puudub (15 min või rohkem, ÕKE p 9.8), osa = puudus osa tunde. Mitme tunni korral arvestatakse iga tundi eraldi. Puuduta nime, et staatust käsitsi muuta: ülemised nupud kogu ploki kohta, „Tunni kaupa“ ühe tunni kohta. „Lukusta nimi“: selle nimega saab telefoni siduda ainult sinu loal (nt õpilane, kes koolis ei käi); lukk kehtib ka järgmistes tundides.</p>
     </section>
@@ -669,24 +679,21 @@ function updateSession() {
   syncHeader();
   const nc = document.getElementById('noteCount'); if (nc) nc.textContent = ns.length ? `(${ns.length})` : '';
   document.getElementById('net').innerHTML = ui.net ? '' : '<div class="banner crit">Ühendus serveriga katkes. Proovin uuesti.</div>';
+  updateClaims(st);
   if (ui.pane === 'mark') { updateNotes(); return; }
   if (!document.getElementById('list')) return;
   const c = { K: 0, H: 0, P: 0, W: 0, O: 0 }; st.forEach(x => c[x.st]++);
   document.getElementById('count').textContent = `Kohal ${c.K + c.H + c.O} / ${total}`;
   document.getElementById('stats').innerHTML = `<span>Hilines <strong>${c.H}</strong></span>${c.O ? `<span>Osaliselt <strong>${c.O}</strong></span>` : ''}<span>Puudub <strong>${c.P}</strong></span>${c.W ? `<span>Ootel <strong>${c.W}</strong></span>` : ''}${SS.picking ? `<span>Valib nime <strong>${SS.picking}</strong></span>` : ''}`;
   const rl = document.getElementById('roundLbl'); if (rl) rl.textContent = s.round > 1 ? ` · kontroll ${s.round}` : '';
-  const nameOf = slot => (st.find(x => x.slot === slot) || {}).name || '?';
-  const nr0 = metaOf().nr;
-  // varasem skaneering sama nimega selles tunnis: enamasti sama õpilane, kelle telefon on seadmekoodi kaotanud
-  const scannedAt = slot => { const c = SS.checkins.filter(x => x.s === slot && x.qr).sort((x, y) => x.at - y.at)[0]; return c ? ` Sama nimi skaneeris selles tunnis juba kell ${hm(c.at)}.` : ''; };
-  document.getElementById('claims').innerHTML = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda'} (${hm(cl.at)}).${scannedAt(cl.slot)}</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
+  const nr0 = metaOf().nr, asking = new Set(SS.claims.map(cl => cl.slot));
   const lbl = { K: 'K', H: 'H', P: 'P', W: '·', O: 'osa' };
   document.getElementById('list').className = 'list' + (ui.hide ? ' hidden-names' : '');
   document.getElementById('list').innerHTML = st.map(x => {
     let d = x.manual ? 'käsitsi' : x.at ? (x.st === 'K' ? hm(x.at) : `${x.st === 'H' ? '' : 'saabus '}${hm(x.at)}${x.late ? ` (+${x.late} min)` : ''}`) : (x.st === 'W' ? 'ootel' : '');
     if (x.manual && x.at) d += ` · ${hm(x.at)}`;
     const strip = x.per.length > 1 && x.st !== 'K' && x.st !== 'W' ? `<span class="strip">${x.per.map((p, i) => `<span class="mini ${p}" title="${nr0 + i}. tund">${p}</span>`).join('')}</span>` : '';
-    const row = `<button class="st" data-act="open" data-slot="${esc(x.slot)}"><span class="chip ${x.st}">${lbl[x.st]}</span><span class="n">${esc(x.name)}${x.fresh && x.bound ? '<span class="tag">uus sidumine</span>' : ''}${x.locked ? '<span class="tag lock">lukus</span>' : ''}${x.missed.length ? `<span class="tag crit">puudus kontrollis ${x.missed.join(', ')}</span>` : ''}${ns.some(n => n.s === x.slot) ? `<span class="tag" style="background:var(--line);color:var(--ink)">märkeid ${ns.filter(n => n.s === x.slot).length}</span>` : ''}</span><span class="d mono">${strip}${esc(d)}</span></button>`;
+    const row = `<button class="st" data-act="open" data-slot="${esc(x.slot)}"><span class="chip ${x.st}">${lbl[x.st]}</span><span class="n${asking.has(x.slot) ? ' ask' : ''}">${esc(x.name)}${asking.has(x.slot) ? '<span class="tag">ootab luba</span>' : ''}${x.fresh && x.bound ? '<span class="tag">uus sidumine</span>' : ''}${x.locked ? '<span class="tag lock">lukus</span>' : ''}${x.missed.length ? `<span class="tag crit">puudus kontrollis ${x.missed.join(', ')}</span>` : ''}${ns.some(n => n.s === x.slot) ? `<span class="tag" style="background:var(--line);color:var(--ink)">märkeid ${ns.filter(n => n.s === x.slot).length}</span>` : ''}</span><span class="d mono">${strip}${esc(d)}</span></button>`;
     if (ui.openSlot !== x.slot) return row;
     const full = { K: 'Kohal', H: 'Hilines', P: 'Puudub' };
     /* Mitme tunni korral saab iga tundi eraldi muuta. Värviline nupp = kehtiv staatus, alumine triip = käsitsi pandud. */
@@ -694,6 +701,21 @@ function updateSession() {
     return row + `<div class="acts${perRow ? ' cont' : ''}">${['K', 'H', 'P'].map(v => `<button class="btn${x.mark === v && !x.pin.some(Boolean) ? ' primary' : ''}" data-act="mark" data-slot="${esc(x.slot)}" data-st="${v}">${full[v]}</button>`).join('')}<button class="btn" data-act="mark" data-slot="${esc(x.slot)}" data-st="">Automaatne</button>${SS.locked ? `<button class="btn" data-act="lock" data-slot="${esc(x.slot)}" data-on="${x.locked ? 0 : 1}">${x.locked ? 'Ava nime lukk' : 'Lukusta nimi'}</button>` : ''}${x.bound ? `<button class="btn danger" data-act="unbind" data-slot="${esc(x.slot)}">Eemalda telefoni sidumine</button>` : ''}</div>${perRow}`;
   }).join('');
 }
+/* Loa küsimused (uus telefon seotud või lukus nime jaoks). Laial ekraanil nimekirja kaardis, kitsal ekraanil (nimekiri on
+   QR-i all) ja täisekraanil (näha on ainult QR-paan) QR-paanis koodi all või kõrval. Küsija nimi on näha ka peidetud nimede korral. */
+const NARROW = matchMedia('(max-width:860px)');
+const setHtml = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+function updateClaims(st) {
+  const nameOf = slot => (st.find(x => x.slot === slot) || {}).name || '?';
+  // varasem skaneering sama nimega selles tunnis: enamasti sama õpilane, kelle telefon on seadmekoodi kaotanud
+  const scannedAt = slot => { const c = SS.checkins.filter(x => x.s === slot && x.qr).sort((x, y) => x.at - y.at)[0]; return c ? ` Sama nimi skaneeris selles tunnis juba kell ${hm(c.at)}.` : ''; };
+  const html = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda'} (${hm(cl.at)}).${scannedAt(cl.slot)}</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
+  const qc = document.getElementById('qclaims'), inQr = !!qc && (!!document.fullscreenElement || NARROW.matches);
+  setHtml(qc, inQr ? html : ''); setHtml(document.getElementById('claims'), inQr ? '' : html);
+  const p = document.getElementById('qrpane'); if (p) p.classList.toggle('ask', inQr && !!html);
+}
+document.addEventListener('fullscreenchange', () => updateSession());
+NARROW.addEventListener('change', () => updateSession());
 async function updateQr() {
   if (V.view !== 'session' || !SS || SS.session.ended_at) return;
   const s = SS.session, t = now(), w = Math.floor(t / KOH.STEP_MS), key = s.id + ':' + s.round + ':' + w;

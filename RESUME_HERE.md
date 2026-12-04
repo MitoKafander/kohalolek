@@ -116,6 +116,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   „Jätka tundi“): olemasolevad sidumised ja lukud jäävad, sest koht leitakse nime järgi. Rühma lehel peab
   nimi klappima täht-tähelt (`s.name === name`), muidu on see uus koht; skript on leebem (`norm`, `tokens`:
   tähesuurus ja nimeosade järjekord ei loe). Kasutajale: README „Kui rühma tuleb uus õpilane“.
+- **Loa küsimuste asukoht** (`updateClaims`): `#claims` (nimekirja või märkmete kaardis, `position:sticky`) või `#qclaims`
+  (QR-paanis), olenevalt sellest, kas QR on täisekraanil või aken on kitsas (`NARROW`, sama 860 px piir mis `.split`).
+  Korraga on sisu ainult ühes, nii et testide `#claims …` valijad ei leia peidetud koopiat. Täisekraanil arvutab
+  `#qclaims` laiuse QR-i laiusest (`min(92vw,78vh)`): kui seda muudad, muuda mõlemat.
 - **Vahetuv kood:** 10 s aken ja sama arvutus peab klappima SQL-is (`kohalolek.token`) ja JS-is (`KOH.token`).
 - **Tööruumi nime teisendus** (`normCode`) peab olema loomisel ja sisselogimisel sama, sest nimi on võtme sool.
   Parool ei ole taastatav, küll aga vahetatav sisselogitud seadmes (`changePassword` → `koh_ws_rekey`).

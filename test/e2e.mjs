@@ -126,6 +126,38 @@ await S1.screenshot({ path: SHOTS + '/10-student-locked.png' });
 await T.waitForSelector('#claims .banner:has-text("nimi on lukus")', { timeout: 8000 });
 ok((await T.textContent('#count')).trim() === 'Kohal 2 / 4', 'locked name is not bound or checked in without the teacher');
 await T.screenshot({ path: SHOTS + '/9-teacher-locked.png' });
+// loa küsimus on näha ka peidetud nimede, keritud lehe, kitsa akna, täisekraani ja märkmete vaate korral; QR-i peale see ei lähe
+const inView = sel => T.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }, sel);
+const besideQr = () => T.evaluate(() => { const a = document.getElementById('qr').getBoundingClientRect(), b = document.getElementById('qclaims').getBoundingClientRect(); return b.height > 0 && (b.left >= a.right || b.right <= a.left || b.top >= a.bottom || b.bottom <= a.top); });
+const listClaims = () => T.evaluate(() => document.getElementById('claims').children.length);
+await T.check('#hideNames');
+ok(await T.evaluate(() => { const n = [...document.querySelectorAll('#list .n')], a = n.find(e => e.textContent.includes('Näidis Diana')); return a.classList.contains('ask') && getComputedStyle(a).filter === 'none' && a.textContent.includes('ootab luba') && n.filter(e => e !== a).every(e => getComputedStyle(e).filter.includes('blur')); }),
+  'names hidden: the asking name stays readable with „ootab luba“, the other names are blurred');
+await T.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+ok(await T.evaluate(() => scrollY) > 100 && await inView('#claims .banner'), 'page scrolled down so the QR fits → the request stays on screen');
+await T.screenshot({ path: SHOTS + '/16-teacher-hidden-claim.png' });
+await T.click('button[data-act=fullscreen]');
+await T.waitForFunction(() => document.fullscreenElement && document.querySelector('#qclaims .banner'), null, { timeout: 5000 });
+ok(await besideQr() && await inView('#qclaims .banner') && !(await listClaims()), 'fullscreen QR: the request is shown beside the code, not on it');
+await T.screenshot({ path: SHOTS + '/17-teacher-fullscreen-claim.png' });
+for (const [w, h] of [[1024, 768], [768, 1024]]) {     // 4:3 projektor: kitsam veerg kõrval; püstine ekraan: QR-i all, QR väiksem
+  await T.setViewportSize({ width: w, height: h }); await T.waitForTimeout(300);
+  ok(await T.evaluate(() => !!document.fullscreenElement) && await besideQr() && await inView('#qclaims .banner') && await T.evaluate(() => document.getElementById('qr').getBoundingClientRect().width > 300), `fullscreen ${w}×${h}: request beside/under the code, fully on screen, QR still large`);
+  await T.screenshot({ path: SHOTS + `/17-teacher-fullscreen-claim-${w}x${h}.png` });
+}
+await T.setViewportSize({ width: 1280, height: 800 });
+await T.evaluate(() => document.exitFullscreen());
+await T.waitForFunction(() => !document.fullscreenElement && document.querySelector('#claims .banner'), null, { timeout: 5000 });
+await T.setViewportSize({ width: 760, height: 1000 });
+await T.waitForSelector('#qclaims .banner', { timeout: 5000 });
+ok(await besideQr() && !(await listClaims()), 'narrow window (list under the QR): the request moves under the code');
+await T.setViewportSize({ width: 1280, height: 800 });
+await T.waitForSelector('#claims .banner', { timeout: 5000 });
+await T.click('button[data-act=pane][data-pane=mark]');
+await T.waitForSelector('#claims .banner:has-text("nimi on lukus")', { timeout: 5000 });
+ok(await inView('#claims .banner'), 'notes view shows the request too');
+await T.click('button[data-act=pane][data-pane=koh]');
+await T.waitForSelector('#list'); await T.uncheck('#hideNames'); await T.evaluate(() => scrollTo(0, 0));
 // „Valisin vale nime“ → tagasi nimede juurde; vana ootamine ei kirjuta valikut üle, kui õpetaja vahepeal keelab
 await S1.click('#back'); await S1.waitForSelector('button[data-slot]');
 await T.click('#claims button[data-act=claim][data-ok="0"]');

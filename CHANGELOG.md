@@ -1,5 +1,17 @@
 # Muudatuste ajalugu
 
+## 2026-12-04
+
+### Loa küsimus on alati ekraanil
+Tagasiside: kui nimed olid peidetud ja keegi küsis uue telefoni sidumiseks luba, ei tulnud see kohe nähtavale;
+täisekraanil QR-i juures ei olnud seda üldse.
+- Laial ekraanil on loa küsimused endiselt nimekirja kohal, aga kerides jäävad ekraani ülaserva.
+- Täisekraanil on need QR-i kõrval (püstisel ekraanil QR-i all, QR jääb veidi väiksemaks); „Luba“ ja „Keela“
+  töötavad täisekraanilt lahkumata. Kitsas aknas (nimekiri on QR-i all) on need QR-i all.
+- Ka vahekaardil „Märkmed“ on loa küsimused nüüd näha (varem ei olnud).
+- Peidetud nimede korral on küsija nimi nimekirjas loetav ja märkega „ootab luba“; teised nimed jäävad uduseks.
+- Serverit ei muudetud.
+
 ## 2026-12-03
 
 ### ÕKE punkt märkuse lauses on vaikimisi väljas

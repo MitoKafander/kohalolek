@@ -21,6 +21,8 @@ Arendust jätkates loe esmalt [RESUME_HERE.md](RESUME_HERE.md); muudatused on [C
 
 1. Õpetaja logib õpetaja lehel sisse, valib rühma ja vajutab „Alusta tundi“.
 2. Ekraanil on QR-kood, mis vahetub iga 10 sekundi järel. Õpilased skannivad selle telefoni kaameraga.
+   Kui keegi küsib luba („Luba / Keela“: uus telefon juba seotud või lukus nimega), on küsimus ekraanil ka siis,
+   kui nimed on peidetud, leht on keritud või QR on täisekraanil (siis koodi kõrval või all, mitte koodi peal).
 3. Staatus tuleb skaneerimise ajast (ÕKE p 9.8): õigel ajal = kohal, alla 15 min hiljem = **H**,
    15 min või rohkem = **P**. Tunni algusaega ja „õigeaegne kuni“ minuteid saab muuta ka tagantjärele.
 4. Mitme järjestikuse tunni korral (paaristunnid) arvestatakse iga tundi eraldi. Rühmal on kooli

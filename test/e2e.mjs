@@ -92,10 +92,16 @@ ok(await S2.locator('.list > button[data-slot]:visible').count() === 4 && await 
   's2 sees all 4 names in one list, the bound one tagged „juba valitud“');
 await S2.screenshot({ path: SHOTS + '/11-student-pick-taken.png' });
 await S2.click('button[data-slot]:has-text("Näidis Carl")'); await S2.click('#yes'); await S2.waitForSelector('.card.ok');
+// teavitus loa küsimisest: brauseri teade on asendatud jälgijaga (luba küsitakse lülitit sisse pannes)
+await T.evaluate(() => { window.__notes = []; window.Notification = class { constructor(title, o) { this.title = title; Object.assign(this, o); this.closed = false; window.__notes.push(this); } close() { this.closed = true; } static requestPermission() { this.permission = 'granted'; return Promise.resolve('granted'); } }; window.Notification.permission = 'default'; });
+ok(!(await T.isChecked('#notify')) && !(await T.isChecked('#autoClaim')), 'notification and auto approval are off by default');
+await T.check('#notify');
+await T.waitForFunction(() => window.Notification.permission === 'granted' && window.__kohChimes === 1 && document.getElementById('toastMsg').textContent.includes('Teavitus sees'), null, { timeout: 5000 });
+ok(true, 'turning notifications on asks the browser for permission and plays a test chime');
 // s3 = Brita uus telefon → ootel → õpetaja lubab
 await S3.goto(await url()); await S3.waitForSelector('button[data-slot]');
 await S3.click('button.taken:has-text("Näidis Brita")');
-ok((await S3.textContent('#takenWhy')).includes('õpetaja luba'), 'taken name → the confirm step says the teacher has to allow it');
+ok((await S3.textContent('#takenWhy')).includes('Õpetaja näeb'), 'taken name → the confirm step says the teacher sees it');
 await S3.screenshot({ path: SHOTS + '/12-student-confirm-taken.png' });
 await S3.click('#yes');
 await S3.waitForSelector('.card.wait');
@@ -103,10 +109,15 @@ ok((await S3.textContent('.card.wait')).includes('telefon juba seotud') && await
 await S3.screenshot({ path: SHOTS + '/13-student-wait-taken.png' });
 await T.waitForSelector('button[data-act=claim][data-ok="1"]', { timeout: 8000 });
 ok(/Sama nimi skaneeris selles tunnis juba kell \d\d:\d\d\./.test(await T.textContent('#claims .banner')), 'teacher banner tells that the name already scanned in this lesson: ' + await T.textContent('#claims .banner'));
+await T.waitForFunction(() => window.__notes.length === 1, null, { timeout: 5000 });
+const nt = await T.evaluate(() => ({ title: window.__notes[0].title, body: window.__notes[0].body, chimes: window.__kohChimes, doc: document.title }));
+ok(nt.title === 'Näidis Brita ootab luba' && nt.body.startsWith('Uus telefon tahab') && nt.body.includes('NÄIDIS-26') && nt.chimes === 2 && nt.doc.startsWith('(1) Ootab luba'), 'new request → notification with the name, chime, count in the tab title: ' + JSON.stringify(nt));
 await T.screenshot({ path: SHOTS + '/4-teacher-live.png' });
 await T.click('button[data-act=claim][data-ok="1"]');
 await S3.waitForSelector('.card.ok', { timeout: 10000 });
 ok((await S3.textContent('.card.ok')).includes('Näidis Brita'), 's3 approved as Brita');
+await T.waitForFunction(() => window.__notes[0].closed && !document.title.startsWith('('), null, { timeout: 8000 });
+ok(true, 'answered request → notification closed, tab title back to normal');
 // aegunud kood
 const bad = (await url()).replace(/#([^.]+)\.[^.]+\./, '#$1.00000000.');
 const S4 = await phone('s4'); await S4.goto(bad); await S4.waitForSelector('.card.bad');
@@ -126,6 +137,12 @@ await S1.screenshot({ path: SHOTS + '/10-student-locked.png' });
 await T.waitForSelector('#claims .banner:has-text("nimi on lukus")', { timeout: 8000 });
 ok((await T.textContent('#count')).trim() === 'Kohal 2 / 4', 'locked name is not bound or checked in without the teacher');
 await T.screenshot({ path: SHOTS + '/9-teacher-locked.png' });
+await T.waitForFunction(() => window.__notes.length === 2 && window.__notes[1].body.startsWith('Nimi on lukus'), null, { timeout: 5000 });
+// tunni uuesti avamine ei teavita küsimusest, mis juba ootab (see on ekraanil)
+await T.click('button[data-act=home]'); await T.waitForSelector('.card button[data-act=resume]'); await T.click('.card button[data-act=resume]');
+await T.waitForSelector('#claims .banner:has-text("nimi on lukus")', { timeout: 8000 }); await T.waitForTimeout(3000);
+ok(await T.evaluate(() => window.__notes.length === 2 && window.__kohChimes === 3 && document.title.startsWith('(1)') && document.getElementById('notify').checked), 'locked-name request notifies; reopening the lesson does not repeat it; the switch is remembered');
+await diana().click(); await T.waitForSelector('button[data-act=lock]');
 // loa küsimus on näha ka peidetud nimede, keritud lehe, kitsa akna, täisekraani ja märkmete vaate korral; QR-i peale see ei lähe
 const inView = sel => T.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }, sel);
 const besideQr = () => T.evaluate(() => { const a = document.getElementById('qr').getBoundingClientRect(), b = document.getElementById('qclaims').getBoundingClientRect(); return b.height > 0 && (b.left >= a.right || b.right <= a.left || b.top >= a.bottom || b.bottom <= a.top); });
@@ -349,6 +366,26 @@ ok(await T.locator('button.st:has-text("Näidis Cecilia")').count() === 1 && (aw
 await S5.goto('about:blank'); await S5.goto(await url()); await S5.waitForSelector('button[data-slot]');
 await S5.click('button[data-slot]:has-text("Näidis Cecilia")'); await S5.click('#yes'); await S5.waitForSelector('.card.ok');
 ok((await S5.textContent('.card.ok')).includes('Näidis Cecilia'), 'the new student can pick the name and check in in the same lesson');
+// uue telefoni automaatne luba: Brita uus telefon (S6) saab nime kohe; vana telefon (S3) küsib luba, sest Brita on selles kontrollis juba kohal
+await T.check('#autoClaim'); await T.waitForFunction(() => document.getElementById('toastMsg').textContent.includes('ilma loata'));
+const S6 = await phone('s6'); await S6.goto(await url()); await S6.waitForSelector('button[data-slot]');
+await S6.click('button.taken:has-text("Näidis Brita")'); await S6.click('#yes'); await S6.waitForSelector('.card.ok');
+ok((await S6.textContent('.card.ok')).includes('Näidis Brita'), 'auto approval: a new phone gets the bound name at once');
+await T.waitForFunction(() => [...document.querySelectorAll('button.st')].find(b => b.textContent.includes('Näidis Brita')).textContent.includes('uus sidumine'), null, { timeout: 8000 });
+ok(!(await listClaims()), 'teacher list shows „uus sidumine“, no request');
+await T.screenshot({ path: SHOTS + '/18-teacher-auto-approval.png' });
+await S3.goto('about:blank'); await S3.goto(await url()); await S3.waitForSelector('button[data-slot]');
+await S3.click('button.taken:has-text("Näidis Brita")'); await S3.click('#yes'); await S3.waitForSelector('.card.wait');
+await T.waitForSelector('#claims button[data-act=claim][data-ok="0"]', { timeout: 8000 });
+ok(true, 'auto approval: the old phone of a name already present in this check still asks the teacher');
+await T.click('#claims button[data-act=claim][data-ok="0"]'); await T.waitForFunction(() => !document.getElementById('claims').children.length, null, { timeout: 8000 });
+const S7 = await phone('s7'); await S7.goto(await url()); await S7.waitForSelector('button[data-slot]');
+await S7.click('button[data-slot]:has-text("Näidis Diana")'); await S7.click('#yes'); await S7.waitForSelector('.card.wait');
+ok((await S7.textContent('.card.wait')).includes('ainult õpetaja loal'), 'auto approval: a locked name still needs the teacher');
+await T.waitForSelector('#claims button[data-act=claim][data-ok="0"]', { timeout: 8000 }); await T.click('#claims button[data-act=claim][data-ok="0"]');
+await T.waitForFunction(() => !document.getElementById('claims').children.length, null, { timeout: 8000 });
+await T.uncheck('#autoClaim'); await T.waitForFunction(() => document.getElementById('toastMsg').textContent.includes('jälle'));
+ok((await db.query(`select auto_claim from kohalolek.workspace where code = 'opetaja-proov'`)).rows[0].auto_claim === false, 'auto approval switched off again');
 // T2: rühmade leht uuesti, et näha käimasolevat tundi
 await T2.click('button[data-act=edit-group]'); await T2.click('button[data-act=home]'); await T2.waitForSelector('button[data-act=resume]'); await T2.click('button[data-act=resume]');
 await T2.waitForFunction(() => window.__kohUrl && document.querySelector('#qr svg'));

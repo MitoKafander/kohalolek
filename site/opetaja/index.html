@@ -158,9 +158,10 @@ let timers = [];
 let lastQrKey = '';
 let NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: false };   // tööruumi seaded (oke = ÕKE punkt lauses, vaikimisi väljas)
 let RET = null;          // mitu päeva pärast tundi server tunni andmed kustutab (null = vanem server)
+let AUTO = null;         // tööruumi seade: uus telefon saab seotud nime ilma loata (null = vanem server)
 const noteCache = new Map();   // märke id → lahti krüpteeritud {s: koht, t: tüüp, at: aeg}
-const ui = { tab: 'login', msg: '', openSlot: null, hide: false, net: true, frame: '', hold: null, pane: 'koh' };
-try { ui.hide = localStorage.getItem('koh-hide') === '1'; } catch (e) {}
+const ui = { tab: 'login', msg: '', openSlot: null, hide: false, notify: false, net: true, frame: '', hold: null, pane: 'koh' };
+try { ui.hide = localStorage.getItem('koh-hide') === '1'; ui.notify = localStorage.getItem('koh-notify') === '1'; } catch (e) {}
 
 /* ---------- abid ---------- */
 const now = () => Date.now() + offset;
@@ -245,6 +246,7 @@ async function applyLogin(r) {
   offset = r.now - Date.now();
   NT = { types: DEFAULT_TYPES.map(t => ({ ...t })), oke: false };
   RET = Number.isInteger(r.retain_days) ? r.retain_days : null;
+  AUTO = typeof r.auto_claim === 'boolean' ? r.auto_claim : null;
   if (r.settings_enc) { try { const o = await KOH.decrypt(A.enc, r.settings_enc); if (o && Array.isArray(o.types) && o.types.length) NT = { types: o.types, oke: o.oke === true }; } catch (e) {} }
   const out = [];
   for (const g of r.groups) {
@@ -352,6 +354,7 @@ async function doPoll() {
       for (const n of r.notes || []) if (!noteCache.has(n.id)) { try { noteCache.set(n.id, await KOH.decrypt(A.enc, n.blob)); } catch (e) { noteCache.set(n.id, null); } }
       if (V.view !== 'session' || V.id !== id) return;
       offset = r.now - Date.now(); SS = r;
+      if (typeof r.auto_claim === 'boolean') AUTO = r.auto_claim;   // teises seadmes muudetud seade jõuab siia
     } else if (r.err === 'auth') { authLost(); }
   } catch (e) { ui.net = false; }
 }
@@ -566,7 +569,7 @@ function render() {
   const fn = { login: vLogin, home: vHome, group: vGroup, history: vHistory, session: vSession }[V.view] || vLogin;
   app.className = 'wrap' + (V.view === 'session' ? (ui.pane === 'mark' ? ' mark' : '') : ' narrow');
   app.innerHTML = fn();
-  if (V.view === 'session') { ui.frame = frameKey(); updateSession(); }
+  if (V.view === 'session') { ui.frame = frameKey(); updateSession(); } else clearAlerts();
 }
 function vLogin() {
   const create = ui.tab === 'create';
@@ -666,9 +669,11 @@ function vSession() {
     </section>
     <section class="card">
       <div class="row between"><h2>Nimekiri</h2><label class="chk"><input type="checkbox" id="hideNames"${ui.hide ? ' checked' : ''}> Peida nimed</label></div>
+      ${ended ? '' : `<div class="row" style="gap:4px 18px"><label class="chk"><input type="checkbox" id="notify"${ui.notify ? ' checked' : ''}> Teavita loa küsimisest</label>${AUTO === null ? '' : `<label class="chk"><input type="checkbox" id="autoClaim"${AUTO ? ' checked' : ''}> Luba uus telefon automaatselt</label>`}</div>`}
       <div class="claims" id="claims"></div>
       <div class="list" id="list"></div>
       <p class="small muted" style="margin:0">K = kohal, H = hilines (alla 15 min), P = puudub (15 min või rohkem, ÕKE p 9.8), osa = puudus osa tunde. Mitme tunni korral arvestatakse iga tundi eraldi. Puuduta nime, et staatust käsitsi muuta: ülemised nupud kogu ploki kohta, „Tunni kaupa“ ühe tunni kohta. „Lukusta nimi“: selle nimega saab telefoni siduda ainult sinu loal (nt õpilane, kes koolis ei käi); lukk kehtib ka järgmistes tundides.</p>
+      ${ended ? '' : `<p class="small muted" style="margin:0">„Teavita loa küsimisest“: kui keegi ootab luba, kõlab helin ja tuleb arvuti teade (kui brauser teateid lubab); brauseri sakil on ootel küsimuste arv. Seade jääb selle arvuti meelde.${AUTO === null ? '' : ' „Luba uus telefon automaatselt“: kui õpilase telefoni ei tunta ära ja ta valib oma juba seotud nime, seotakse uus telefon kohe ja vana sidumine kustub (nimekirjas märge „uus sidumine“). Luba küsitakse ikka lukus nime puhul ja siis, kui see nimi on selles kontrollis juba kohal. Kehtib kõigis sinu rühmades.'}</p>`}
     </section>
   </div>`}`;
 }
@@ -677,6 +682,7 @@ function updateSession() {
   if (V.view !== 'session' || !SS || !document.getElementById('net')) return;
   const s = SS.session, st = statuses(), total = st.length, ns = notes();
   syncHeader();
+  const ac = document.getElementById('autoClaim'); if (ac && AUTO !== null && ac !== document.activeElement) ac.checked = AUTO;
   const nc = document.getElementById('noteCount'); if (nc) nc.textContent = ns.length ? `(${ns.length})` : '';
   document.getElementById('net').innerHTML = ui.net ? '' : '<div class="banner crit">Ühendus serveriga katkes. Proovin uuesti.</div>';
   updateClaims(st);
@@ -709,10 +715,59 @@ function updateClaims(st) {
   const nameOf = slot => (st.find(x => x.slot === slot) || {}).name || '?';
   // varasem skaneering sama nimega selles tunnis: enamasti sama õpilane, kelle telefon on seadmekoodi kaotanud
   const scannedAt = slot => { const c = SS.checkins.filter(x => x.s === slot && x.qr).sort((x, y) => x.at - y.at)[0]; return c ? ` Sama nimi skaneeris selles tunnis juba kell ${hm(c.at)}.` : ''; };
-  const html = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda'} (${hm(cl.at)}).${scannedAt(cl.slot)}</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
+  const html = SS.claims.map(cl => `<div class="banner row between"><span><strong>${esc(nameOf(cl.slot))}</strong>: ${claimWhat(cl)} (${hm(cl.at)}).${scannedAt(cl.slot)}</span><span class="row"><button class="btn primary" data-act="claim" data-device="${esc(cl.device)}" data-ok="1">Luba</button><button class="btn" data-act="claim" data-device="${esc(cl.device)}" data-ok="0">Keela</button></span></div>`).join('');
   const qc = document.getElementById('qclaims'), inQr = !!qc && (!!document.fullscreenElement || NARROW.matches);
   setHtml(qc, inQr ? html : ''); setHtml(document.getElementById('claims'), inQr ? '' : html);
   const p = document.getElementById('qrpane'); if (p) p.classList.toggle('ask', inQr && !!html);
+  alertClaims(nameOf);
+}
+const claimWhat = cl => SS.bound.includes(cl.slot) || !(SS.locked || []).includes(cl.slot) ? 'uus telefon tahab selle nimega siduda' : 'nimi on lukus, telefon tahab selle nimega siduda';
+/* Teavitus loa küsimisest. Projektor on õpetaja selja taga, nii et uus küsimus annab helina ja arvuti teate (kui
+ * brauser teateid lubab; Macis teavituskeskuses). Teade kaob, kui küsimusele on vastatud (ka teisest seadmest).
+ * Tunni avamisel juba ootel küsimuste kohta teadet ei tule: need on ekraanil. Sakil on ootel küsimuste arv alati. */
+const TITLE = document.title;
+let seenClaims = null;           // null = tund just avati; esimesel korral loetakse olemasolevad küsimused nähtuks
+const shownNotes = new Map();    // seade → Notification
+function alertClaims(nameOf) {
+  const keyOf = cl => cl.device + '|' + cl.slot + '|' + cl.at;   // sama telefoni uus katse (uus kellaaeg) on uus küsimus
+  document.title = SS.claims.length ? `(${SS.claims.length}) Ootab luba · ${TITLE}` : TITLE;
+  for (const [dev, n] of shownNotes) if (!SS.claims.some(cl => cl.device === dev)) { try { n.close(); } catch (e) {} shownNotes.delete(dev); }
+  if (!seenClaims) { seenClaims = new Set(SS.claims.map(keyOf)); return; }
+  const fresh = SS.claims.filter(cl => !seenClaims.has(keyOf(cl)));
+  fresh.forEach(cl => seenClaims.add(keyOf(cl)));
+  if (!fresh.length || !ui.notify) return;
+  chime();
+  const N = window.Notification;
+  if (!N || N.permission !== 'granted') return;
+  for (const cl of fresh) {
+    try {
+      const old = shownNotes.get(cl.device); if (old) old.close();
+      const n = new N(`${nameOf(cl.slot)} ootab luba`, { body: `${cap1(claimWhat(cl))} (kell ${hm(cl.at)}). Kohalolek, ${group(SS.session.group_id).label}`, tag: 'koh-' + cl.device, requireInteraction: true, silent: true });
+      n.onclick = () => { window.focus(); n.close(); };
+      shownNotes.set(cl.device, n);
+    } catch (e) { /* nt Androidi Chrome lubab teateid ainult service workeri kaudu: siis jääb helin */ }
+  }
+}
+function clearAlerts() {
+  for (const n of shownNotes.values()) { try { n.close(); } catch (e) {} }
+  shownNotes.clear(); seenClaims = null; document.title = TITLE;
+}
+/* Helin (kaks lühikest tooni). Brauser lubab heli alles pärast kasutaja klõpsu lehel: AudioContext äratatakse igal klõpsul. */
+let actx = null;
+function audio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  return actx;
+}
+function chime() {
+  window.__kohChimes = (window.__kohChimes || 0) + 1;
+  const c = audio(); if (!c) return;
+  const t0 = c.currentTime + 0.02;
+  [[784, 0], [1047, 0.18]].forEach(([f, d]) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.3, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6);
+    o.connect(g); g.connect(c.destination); o.start(t0 + d); o.stop(t0 + d + 0.65);
+  });
 }
 document.addEventListener('fullscreenchange', () => updateSession());
 NARROW.addEventListener('change', () => updateSession());
@@ -727,7 +782,7 @@ async function updateQr() {
   const el = document.getElementById('qr'); if (el) { el.innerHTML = qrSvg(url); window.__kohUrl = url; }
 }
 async function openSession(id) {
-  stopTimers(); V = { view: 'session', id }; SS = null; ui.openSlot = null; lastQrKey = ''; noteCache.clear();
+  stopTimers(); clearAlerts(); V = { view: 'session', id }; SS = null; ui.openSlot = null; lastQrKey = ''; noteCache.clear();
   render(); await poll();
   if (!SS) { V = { view: 'home' }; ui.msg = 'Tundi ei saanud avada.'; render(); return; }
   render(); updateQr();
@@ -782,6 +837,7 @@ document.addEventListener('submit', async ev => {
   } catch (e) { fail('Ühendus serveriga ei õnnestunud.'); }
 });
 document.addEventListener('click', async ev => {
+  if (ui.notify) audio();   // Safari lubab heli käivitada ainult klõpsu ajal
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   try {
@@ -853,6 +909,22 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
     if (t.id === 'hideNames') { ui.hide = t.checked; try { localStorage.setItem('koh-hide', ui.hide ? '1' : '0'); } catch (e) {} updateSession(); }
+    else if (t.id === 'notify') {
+      ui.notify = t.checked; try { localStorage.setItem('koh-notify', ui.notify ? '1' : '0'); } catch (e) {}
+      if (!ui.notify) return;
+      audio(); chime();   // proovihelin: kohe kuulda, kas heli töötab
+      const N = window.Notification;
+      if (N && N.permission === 'default') { try { await N.requestPermission(); } catch (e) {} }
+      toast(N && N.permission === 'granted' ? 'Teavitus sees: uue loa küsimise korral helin ja arvuti teade.'
+        : 'Helin on sees, aga brauser ei luba teateid. Luba need aadressiriba vasakus servas oleva ikooni alt.');
+    }
+    else if (t.id === 'autoClaim') {
+      const on = t.checked; let r = null;
+      try { r = await rpc('koh_ws_autoclaim', { ...cred(), p_on: on }); } catch (e) {}
+      if (!r || !r.ok) { t.checked = !on; toast('Seadet ei saanud muuta (ühendus?).'); return; }
+      AUTO = r.auto_claim;
+      toast(AUTO ? 'Uus telefon seotakse nüüd ilma loata (kõigis rühmades). Lukus nime ja selles kontrollis juba kohal oleva nime puhul küsitakse ikka.' : 'Uue telefoni sidumine küsib jälle sinu luba.');
+    }
     else if (t.id === 'startAt' && SS && t.value) {
       const d = new Date(SS.session.start_at), [h, m] = t.value.split(':').map(Number); d.setHours(h, m, 0, 0);
       await act('koh_session_update', { p_session: V.id, p_start_at: d.toISOString(), p_ontime: null }); updateSession();

@@ -161,6 +161,43 @@ await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'bbbb', p_on: true });
 await rpc('koh_group_save', { ...C, p_id: gs.id, p_label: 'G1', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['cccc'] });
 await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'cccc', p_on: true });
 ok((await rpc('koh_ws_login', C)).groups[0].locked.join() === 'cccc', 'lock of a removed slot is pruned');
+// uue telefoni automaatne luba (tööruumi seade); oma rühm ja tund, mis lõpus kustutatakse
+{
+  const gA = await rpc('koh_group_save', { ...C, p_id: null, p_label: 'Auto', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['xxxx', 'yyyy', 'zzzz'] });
+  const sA = await rpc('koh_session_start', { ...C, p_group: gA.id, p_start_at: new Date().toISOString(), p_ontime: 5, p_teacher: 'T' });
+  const state = () => rpc('koh_session_state', { ...C, p_session: sA.id });
+  let stA = await state();
+  const scan = async dev => { stA = await state(); return rpc('koh_checkin', { p_session: sA.id, p_token: sha(`${stA.session.seed}:${stA.session.round}:${Math.floor(stA.now / 10000)}`).slice(0, 8), p_device: dev }); };
+  const bind = (dev, slot) => rpc('koh_bind', { p_session: sA.id, p_device: dev, p_slot: slot });
+  const deny = async () => { const s = await state(); for (const c of s.claims) await rpc('koh_claim_resolve', { ...C, p_session: sA.id, p_device: c.device, p_approve: false }); };
+  const E = n => 'device-0000-0000-00a' + n;
+  ok(stA.auto_claim === false && (await rpc('koh_ws_login', C)).auto_claim === false, 'auto approval is off by default');
+  ok((await rpc('koh_ws_autoclaim', { ...C, p_auth: 'b'.repeat(64), p_on: true })).err === 'auth', 'auto approval setting needs auth');
+  await scan(E(1)); await bind(E(1), 'xxxx'); await scan(E(2)); await bind(E(2), 'yyyy');
+  await rpc('koh_session_round', { ...C, p_session: sA.id });                 // kontroll 2: keegi pole veel skaneerinud
+  const on = await rpc('koh_ws_autoclaim', { ...C, p_on: true });
+  ok(on.ok && on.auto_claim === true && (await rpc('koh_ws_login', C)).auto_claim === true && (await state()).auto_claim === true && (await rpc('koh_ws_login', O)).auto_claim === false, 'auto approval on for this workspace only');
+  ok((await scan(E(3))).taken.includes('xxxx'), 'new phone still sees the bound name as taken');
+  let r = await bind(E(3), 'xxxx');
+  stA = await state();
+  ok(r.status === 'ok' && r.slot === 'xxxx' && stA.claims.length === 0 && stA.checkins.some(c => c.r === 2 && c.s === 'xxxx' && c.fresh), 'auto approval: bound name moves to the new phone at once, checked in as a new binding');
+  ok((await scan(E(1))).status === 'bind', 'the old phone is unbound');
+  r = await bind(E(1), 'xxxx');
+  ok(r.status === 'pending' && r.why === 'taken', 'name already present in this check → still asks the teacher');
+  await deny();
+  await rpc('koh_lock', { ...C, p_group: gA.id, p_slot: 'yyyy', p_on: true });
+  await scan(E(4));
+  ok((await bind(E(4), 'yyyy')).status === 'pending', 'locked name → still asks the teacher, also when it is bound');
+  await deny();
+  await rpc('koh_lock', { ...C, p_group: gA.id, p_slot: 'yyyy', p_on: false });
+  await scan(E(5));
+  ok((await bind(E(5), 'yyyy')).status === 'ok' && (await scan(E(2))).status === 'bind', 'unlocked → auto approval works, old phone unbound');
+  await rpc('koh_ws_autoclaim', { ...C, p_on: false });
+  await rpc('koh_session_round', { ...C, p_session: sA.id });                 // kontroll 3: yyyy pole veel kohal
+  await scan(E(2));
+  ok((await bind(E(2), 'yyyy')).status === 'pending' && (await rpc('koh_ws_login', C)).auto_claim === false, 'auto approval off → taken name waits for the teacher again');
+  await rpc('koh_group_delete', { ...C, p_id: gA.id });
+}
 // parooli vahetamine: kõik või mitte midagi
 {
   const A2 = 'c'.repeat(64), N = { ...C, p_auth: A2 };

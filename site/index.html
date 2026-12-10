@@ -105,12 +105,12 @@ footer{max-width:520px;margin:16px auto 0;font-size:13px;color:var(--muted);text
    * valik läheb õpetaja loa ootele. */
   function pick(taken) {
     const all = [...names.entries()], isTaken = slot => taken.includes(slot);
-    show(`<div class="card"><h1>Kes sa oled?</h1><p class="muted">Vali oma nimi. Telefon jääb sinuga seotuks, edaspidi piisab skaneerimisest.</p>${all.some(([slot]) => isTaken(slot)) ? '<p class="muted" id="takenHint">Märge „juba valitud“: selle nimega on telefon juba seotud. Kui see on sinu nimi, vali see ikkagi. Õpetaja annab loa.</p>' : ''}</div>
+    show(`<div class="card"><h1>Kes sa oled?</h1><p class="muted">Vali oma nimi. Telefon jääb sinuga seotuks, edaspidi piisab skaneerimisest.</p>${all.some(([slot]) => isTaken(slot)) ? '<p class="muted" id="takenHint">Märge „juba valitud“: selle nimega on telefon juba seotud. Kui see on sinu nimi, vali see ikkagi. Õpetaja näeb seda.</p>' : ''}</div>
       <div class="list">${all.map(([slot, n]) => `<button${isTaken(slot) ? ' class="taken"' : ''} data-slot="${esc(slot)}"><span>${esc(n)}</span>${isTaken(slot) ? '<span class="tag">juba valitud</span>' : ''}</button>`).join('')}</div>`);
     view.onclick = ev => {
       const b = ev.target.closest('button[data-slot]'); if (!b) return;
       const slot = b.dataset.slot;
-      show(`<div class="card"><h1>${esc(nameOf(slot))}</h1><p>Kas see oled sina?</p>${isTaken(slot) ? '<p class="muted" id="takenWhy">Selle nimega on telefon juba seotud. Kui valisid selle varem ise, ei ole see brauser valikut meeles pidanud (näiteks privaatne aken või teine brauser). Jätkamiseks on vaja õpetaja luba.</p>' : ''}<div class="row"><button class="btn sec" id="no">Ei</button><button class="btn" id="yes">Jah, see olen mina</button></div></div>`);
+      show(`<div class="card"><h1>${esc(nameOf(slot))}</h1><p>Kas see oled sina?</p>${isTaken(slot) ? '<p class="muted" id="takenWhy">Selle nimega on telefon juba seotud. Kui valisid selle varem ise, ei ole see brauser valikut meeles pidanud (näiteks privaatne aken või teine brauser). Õpetaja näeb, et nimi sai uue telefoni; vajaduse korral ootab leht tema luba.</p>' : ''}<div class="row"><button class="btn sec" id="no">Ei</button><button class="btn" id="yes">Jah, see olen mina</button></div></div>`);
       document.getElementById('no').onclick = () => pick(taken);
       document.getElementById('yes').onclick = async () => {
         card('', '', 'Salvestan…');

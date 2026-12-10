@@ -89,6 +89,9 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - Õpetaja loa ribal lause „Sama nimi skaneeris selles tunnis juba kell …“ (30.11): ainult läbivas testis, päris
   lehel mitte (näidistööruumi proovis polnud varasemat skaneeringut).
 
+- Teavitus loa küsimisest päris Macis: teavituskeskuse bänner ja kuuldav helin (proovis ainult peidetud brauser, kus teade
+  loodi ja suleti). Automaatne luba päris tunnis.
+
 ## Järgmised sammud
 
 > **Otsus 03.12.2026:** seda rakendust arendatakse koos teise, privaatses repos oleva versiooniga, kuni see on kättesaadav
@@ -100,7 +103,8 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
    teavitustekst õpilase lehel (praegu üks lause jaluses).
 1. Päris tunni tagasiside jätkub. 30.11 järel lahtine: miks kolmel õpilasel seadmekood kadus (privaatne aken,
    QR-skanneri sisebrauser?) — kasutaja võiks neilt küsida; kui põhjus on sisebrauser, lisada õpilase lehele juhis.
-2. Kasutaja otsust ootavad parandused (pakutud, vastust pole; ära alusta küsimata): iga uus sidumine õpetaja
+2. NB 10.12: kasutaja tahtis vähem loa klõpse (tegi „Luba uus telefon automaatselt“), nii et rangem „iga sidumine loaga“
+   läheb tema soovile vastu; „Lukusta kõik vabad nimed“ jääb ideeks. Varem pakutud, vastuseta: iga uus sidumine õpetaja
    loaga või nupp „Lukusta kõik vabad nimed“; nupp „Märgi mind kohal“ õpilase lehel (iPhone'i 7 päeva reegel).
    Taust: komistuskivid „Nime valimine on nõrk koht“ ja „iPhone'i Safari“.
 3. Kasutajalt vastuseta: kas pakkuda varasema päeva lõpetamata tunni puhul „Jätka tundi“ kõrval ka „Alusta uut tundi“

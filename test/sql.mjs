@@ -161,6 +161,27 @@ await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'bbbb', p_on: true });
 await rpc('koh_group_save', { ...C, p_id: gs.id, p_label: 'G1', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['cccc'] });
 await rpc('koh_lock', { ...C, p_group: gs.id, p_slot: 'cccc', p_on: true });
 ok((await rpc('koh_ws_login', C)).groups[0].locked.join() === 'cccc', 'lock of a removed slot is pruned');
+// ülevaatuse leiud: nime valimise aken loeb viimasest skaneeringust; 400 telefoni piir ainult uuele telefonile
+{
+  const gB = await rpc('koh_group_save', { ...C, p_id: null, p_label: 'Aken', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['kkkk', 'llll'] });
+  const sB = await rpc('koh_session_start', { ...C, p_group: gB.id, p_start_at: new Date().toISOString(), p_ontime: 5, p_teacher: 'T' });
+  const scan = async dev => { const s = await rpc('koh_session_state', { ...C, p_session: sB.id }); return rpc('koh_checkin', { p_session: sB.id, p_token: sha(`${s.session.seed}:${s.session.round}:${Math.floor(s.now / 10000)}`).slice(0, 8), p_device: dev }); };
+  const F = n => 'device-0000-0000-00b' + n;
+  await scan(F(1)); await rpc('koh_bind', { p_session: sB.id, p_device: F(1), p_slot: 'kkkk' });
+  await scan(F(2));
+  ok((await rpc('koh_bind', { p_session: sB.id, p_device: F(2), p_slot: 'kkkk' })).status === 'pending', 'F2 waits for the teacher on a taken name');
+  await db.query(`update kohalolek.arrival set at = at - interval '12 minutes' where session_id = $1 and device = encode(sha256(convert_to($2, 'utf8')), 'hex')`, [sB.id, F(2)]);
+  const first = (await db.query(`select at from kohalolek.arrival where session_id = $1 and device = encode(sha256(convert_to($2, 'utf8')), 'hex')`, [sB.id, F(2)])).rows[0].at;
+  ok((await rpc('koh_bind', { p_session: sB.id, p_device: F(2), p_slot: 'llll' })).status === 'expired', '12 min after the only scan → expired');
+  ok((await rpc('koh_session_state', { ...C, p_session: sB.id })).picking === 0, '„valib nime“ does not count a scan older than 10 min');
+  ok((await scan(F(2))).status === 'bind', 'rescan after a long wait → name list again');
+  const r = await rpc('koh_bind', { p_session: sB.id, p_device: F(2), p_slot: 'llll' });
+  ok(r.status === 'ok' && r.at === new Date(first).getTime(), 'after the rescan the name can be chosen; time = first scan (lateness)');
+  await db.query(`insert into kohalolek.arrival (session_id, round, device) select $1, 1, 'fake' || g from generate_series(1, 400) g`, [sB.id]);
+  ok((await scan(F(1))).status === 'ok', 'full round: a phone that already scanned still checks in');
+  ok((await scan(F(3))).status === 'full', 'full round: a new phone gets its own status');
+  await rpc('koh_group_delete', { ...C, p_id: gB.id });
+}
 // uue telefoni automaatne luba (tööruumi seade); oma rühm ja tund, mis lõpus kustutatakse
 {
   const gA = await rpc('koh_group_save', { ...C, p_id: null, p_label: 'Auto', p_roster_enc: 'r', p_list_enc: 'l', p_slots: ['xxxx', 'yyyy', 'zzzz'] });

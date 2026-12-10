@@ -134,6 +134,7 @@ footer{max-width:520px;margin:16px auto 0;font-size:13px;color:var(--muted);text
   if (r.status === 'expired') return expired();
   if (r.status === 'ended') return card('bad', '', 'Tund on lõpetatud', '<p>Kohalolekut enam ei märgita.</p>');
   if (r.status === 'unknown') return card('bad', '', 'Tundi ei leitud', '<p>Skanni kood õpetaja ekraanilt uuesti.</p>');
+  if (r.status === 'full') return card('bad', '', 'Liiga palju telefone', '<p>Selles kontrollis on skaneerinud juba väga palju telefone. Ütle õpetajale.</p>');
   failed();
 })();
 </script>

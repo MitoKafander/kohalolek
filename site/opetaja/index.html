@@ -79,7 +79,8 @@ label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:p
 .pb.on.P{background:var(--crit-soft);color:var(--crit);border-color:var(--crit)}
 .pb.man{box-shadow:inset 0 -4px 0 currentColor}
 .pb:disabled{opacity:.5;cursor:default}
-.grp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+/* rühma kaart: nupud alati nime all (varem olenes rea pikkusest, kas nupud mahtusid kõrvale) */
+.grp{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .hidden-names .n{filter:blur(7px)}
 .hidden-names .n.ask{filter:none}
 /* Loa küsimused peavad olema näha ka siis, kui nimed on peidus, leht on keritud või QR on täisekraanil, aga mitte QR-i peal:

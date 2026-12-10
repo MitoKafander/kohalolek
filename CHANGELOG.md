@@ -1,5 +1,21 @@
 # Muudatuste ajalugu
 
+## 2026-12-10
+
+### Teavitus loa küsimisest ja uue telefoni automaatne luba
+Tagasiside: QR on projektoril õpetaja selja taga, nii et „Luba“ jääb märkamata; iga nädal on mitu õpilast, kelle
+telefoni ei tunta ära, ja „Luba“ tuleb vajutada palju.
+- Uus lüliti „Teavita loa küsimisest“ (seade jääb selle arvuti meelde): uue loa küsimuse korral helin ja arvuti
+  teade (brauseri Notification API, esimesel korral küsib brauser luba). Teade kaob, kui küsimusele on vastatud,
+  ka teisest seadmest. Sakil on ootel küsimuste arv („(1) Ootab luba“). Tunni avamisel juba ootel küsimuste kohta
+  teadet ei tule.
+- Uus lüliti „Luba uus telefon automaatselt“ (tööruumi seade, vaikimisi väljas): telefon, mida ei tunta, saab juba
+  seotud nime kohe, vana sidumine kustub, nimekirjas märge „uus sidumine“. Luba küsitakse ikka lukus nime puhul ja
+  siis, kui nimi on käimasolevas kontrollis juba kohal.
+- Õpilase leht: „juba valitud“ nime juures ei lubata enam alati õpetaja luba, vaid öeldakse, et õpetaja näeb seda.
+- Server (`…_autoclaim.sql`): veerg `workspace.auto_claim`, uus `koh_ws_autoclaim`; `koh_bind`, `koh_ws_login` ja
+  `koh_session_state` uuesti defineeritud (lisandub `auto_claim`).
+
 ## 2026-12-04
 
 ### Loa küsimus on alati ekraanil

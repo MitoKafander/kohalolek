@@ -36,7 +36,7 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - **Kutsekoodid:** üks kood = üks tööruum; kõik seni tehtud on kasutatud. Parooli unustajale uut koodi ei ole vaja,
   kui tal on kuskil sisselogitud seade (rühmade leht → „Sisselogimine ja parool“). Uus:
   `insert into kohalolek.invite (code_hash, note) values (encode(sha256(convert_to('KOOD','utf8')),'hex'), 'märkus');`
-- **Testid:** `npm test` = andmebaasi loogika (PGlite, 90), läbiv test Chrome'is (110), skript jäljendatud Tahvli
+- **Testid:** `npm test` = andmebaasi loogika (PGlite, 100), läbiv test Chrome'is (127), skript jäljendatud Tahvli
   vormil (12). Ekraanipildid `test/shots/`.
 - **Päris Tahvli vormi kontroll** vajab kasutaja sisselogimist. Töövõte: eraldi Chrome
   `--remote-debugging-port=9377 --user-data-dir=<ajutine>` ja `playwright-core` `connectOverCDP`. Reeglid: vormi
@@ -70,6 +70,12 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - 04.12.2026: loa küsimus päris lehel näidistööruumis (peidetud nimed: küsija nimi loetav; keritud leht: küsimus ekraanil;
   täisekraan: QR-i kõrval, „Keela“ töötab täisekraanilt lahkumata; lõpus sidumine ja proovitund eemaldatud). 4:3 ja püstine
   täisekraan ning kitsas aken ainult läbivas testis.
+
+- 10.12.2026: teavitus loa küsimisest ja automaatne luba päris lehel ja serveris näidistööruumis (päris Notification API
+  loaga: teade nime ja kellaajaga, helin, sakk „(1) Ootab luba“, vastamisel teade kinni; automaatne luba uues kontrollis:
+  uus telefon sai nime kohe, märge „uus sidumine“, teadet ei tulnud; vana telefon samas kontrollis → luba küsiti; lõpus
+  lüliti maha, sidumine ja proovitund eemaldatud, seotud telefonide arv sama mis enne). Päris Maci teavituskeskust
+  (bänner ekraanil) ei nähtud: proov käis peidetud brauseris.
 
 ## Proovimata
 
@@ -105,8 +111,16 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 ## Komistuskivid
 
 - **`koh_session_state`, `koh_ws_login`, `koh_bind` ja `koh_checkin`** on mitmes migratsioonis uuesti
-  defineeritud. Kehtib kõige uuema migratsiooni variant (praegu: esimesed kolm `…_lock.sql`, `koh_checkin`
+  defineeritud. Kehtib kõige uuema migratsiooni variant (praegu: esimesed kolm `…_autoclaim.sql`, `koh_checkin`
   `…_retention.sql`); muutes kopeeri sealt.
+- **Automaatne luba** (`workspace.auto_claim`, lüliti õpetaja lehel): `koh_bind` kustutab seotud nime vana sidumise ja
+  jätkab vaba nime teed (sidumine + `fresh` skaneering). Erandid, kus luba küsitakse ikka: nimi lukus; nimel on
+  käimasolevas kontrollis (`s.round`) juba skaneering. Juba ootel küsimusi lüliti sisse panek ei lahenda.
+- **Teavitus loa küsimisest** (`alertClaims` õpetaja lehel): lüliti on seadme `localStorage`-is (`koh-notify`), mitte
+  serveris. Uus küsimus = uus `device|slot|at` võti; tunni avamisel (`clearAlerts`, `seenClaims = null`) loetakse ootel
+  küsimused nähtuks. Helin on Web Audio: brauser lubab seda alles pärast klõpsu lehel (`audio()` igal klõpsul).
+  Androidi Chrome'is `new Notification` ei tööta (vajab service workerit) → seal ainult helin. macOS peidab teated
+  peegeldatud ekraani ajal (seade „Allow notifications when mirroring…“; selles Macis 10.12 väljas).
 - **Nime lukk** on rühma veerus `grp.locked` (kohakoodide loend), mitte tunni küljes. Lukus vaba nimi läheb
   samale ooteteele mis telefoni vahetus (`claim` → `koh_claim_resolve`). Õpilasele lukke ei saadeta: ta näeb
   lukku alles pärast nime valimist. Nimekirjast eemaldatud koha lukk kaob järgmisel `koh_lock` kutsel.

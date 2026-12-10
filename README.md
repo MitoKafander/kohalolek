@@ -23,6 +23,16 @@ Arendust jätkates loe esmalt [RESUME_HERE.md](RESUME_HERE.md); muudatused on [C
 2. Ekraanil on QR-kood, mis vahetub iga 10 sekundi järel. Õpilased skannivad selle telefoni kaameraga.
    Kui keegi küsib luba („Luba / Keela“: uus telefon juba seotud või lukus nimega), on küsimus ekraanil ka siis,
    kui nimed on peidetud, leht on keritud või QR on täisekraanil (siis koodi kõrval või all, mitte koodi peal).
+   Nimekirja kohal on kaks lülitit:
+   - **„Teavita loa küsimisest“** (jääb selle arvuti meelde): uue küsimuse korral kõlab helin ja tuleb arvuti teade
+     (Macis teavituskeskuses; brauser küsib esimesel korral luba). Teade kaob, kui küsimusele on vastatud. Brauseri
+     sakil on ootel küsimuste arv. Kui Mac on projektoriga **peegeldatud** (mirroring), ei näita macOS teateid,
+     kuni Teavituste seadetes pole sisse lülitatud „Allow notifications when mirroring or sharing the display“;
+     helin kõlab ikka. Projektor laiendatud ekraanina: teated tulevad.
+   - **„Luba uus telefon automaatselt“** (kehtib kõigis tööruumi rühmades, vaikimisi väljas): kui õpilase telefoni
+     ei tunta ära ja ta valib oma juba seotud nime, seotakse uus telefon kohe ja vana sidumine kustub; nimekirjas
+     on märge „uus sidumine“. Luba küsitakse ikka lukus nime puhul ja siis, kui see nimi on selles kontrollis juba
+     kohal (kaks telefoni sama nimega samal ajal).
 3. Staatus tuleb skaneerimise ajast (ÕKE p 9.8): õigel ajal = kohal, alla 15 min hiljem = **H**,
    15 min või rohkem = **P**. Tunni algusaega ja „õigeaegne kuni“ minuteid saab muuta ka tagantjärele.
 4. Mitme järjestikuse tunni korral (paaristunnid) arvestatakse iga tundi eraldi. Rühmal on kooli
@@ -94,7 +104,8 @@ Krüpteeritud andmed on endiselt isikuandmed.
 ## Petmise vastu
 
 Kood kehtib kuni 30 sekundit ja iga telefon on seotud ühe nimega, nii et sõbrale saadetud pilt ei
-tööta. Uue telefoni sidumise juba seotud või lukustatud nimega peab õpetaja lubama.
+tööta. Uue telefoni sidumise juba seotud või lukustatud nimega peab õpetaja lubama (lukustamata nime puhul
+võib selle sisse lülitada ka automaatseks, vt „Luba uus telefon automaatselt“ ülal).
 
 Kui telefon on oma seadmekoodi kaotanud (privaatne aken, teine brauser, kustutatud andmed), küsib leht
 nime uuesti. Õpilane leiab oma nime samast nimekirjast märkega „juba valitud“, valib selle ja õpetaja
@@ -103,7 +114,8 @@ vajutab „Luba“. Varasemad skaneeringud jäävad alles ja kohalolek läheb ki
 Teadaolev nõrk koht: brauser, mille andmed on kustutatud (või privaatne aken, teine brauser), on serveri
 jaoks uus telefon ja saab valida iga vaba, lukustamata nime. Nii võib üks telefon märkida kohale ka
 puuduva kaaslase. Seda saab kitsendada puudujate nimede lukustamisega; ekraanil olev „Kohal 23 / 25“
-versus pead klassis jääb õpetaja kontrolliks.
+versus pead klassis jääb õpetaja kontrolliks. Automaatse loa korral kehtib sama ka juba seotud nimede kohta,
+mis pole selles kontrollis veel kohal: märge „uus sidumine“ puuduva õpilase juures on hoiatusmärk.
 
 ## Tahvli skript
 

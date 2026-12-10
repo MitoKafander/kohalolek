@@ -2,6 +2,16 @@
 
 ## 2026-12-10
 
+### Nime valimine pärast pikka ootamist; täis kontroll
+Teise versiooni koodiülevaatuse kaks leidu kehtisid ka siin.
+- Nime valimise 10 min aken loeb nüüd kontrolli viimasest skaneeringust, mitte esimesest. Varem ei saanud õpilane,
+  kelle loa küsimusele vastati üle 10 min hiljem (või kes vajutas pärast pikka ootamist „Valisin vale nime“), selles
+  kontrollis enam nime valida, ka uuesti skaneerides. Kohaloleku kellaaeg on endiselt esimene skaneering.
+- 400 telefoni piir kehtib ainult uuele telefonile; juba skaneerinud telefon pääseb alati edasi. Uus telefon näeb
+  täis kontrollis teadet „Liiga palju telefone“ (varem „Ühendus ei õnnestunud“).
+- Rühmade lehel on nupud alati rühma nime all (varem olenes rea pikkusest).
+- Server (`…_rescan.sql`): veerg `arrival.last_at`; `koh_checkin`, `koh_bind`, `koh_session_state` uuesti defineeritud.
+
 ### Teavitus loa küsimisest ja uue telefoni automaatne luba
 Tagasiside: QR on projektoril õpetaja selja taga, nii et „Luba“ jääb märkamata; iga nädal on mitu õpilast, kelle
 telefoni ei tunta ära, ja „Luba“ tuleb vajutada palju.

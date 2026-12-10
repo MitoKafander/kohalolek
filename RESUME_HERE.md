@@ -36,7 +36,7 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 - **Kutsekoodid:** üks kood = üks tööruum; kõik seni tehtud on kasutatud. Parooli unustajale uut koodi ei ole vaja,
   kui tal on kuskil sisselogitud seade (rühmade leht → „Sisselogimine ja parool“). Uus:
   `insert into kohalolek.invite (code_hash, note) values (encode(sha256(convert_to('KOOD','utf8')),'hex'), 'märkus');`
-- **Testid:** `npm test` = andmebaasi loogika (PGlite, 100), läbiv test Chrome'is (127), skript jäljendatud Tahvli
+- **Testid:** `npm test` = andmebaasi loogika (PGlite, 107), läbiv test Chrome'is (127), skript jäljendatud Tahvli
   vormil (12). Ekraanipildid `test/shots/`.
 - **Päris Tahvli vormi kontroll** vajab kasutaja sisselogimist. Töövõte: eraldi Chrome
   `--remote-debugging-port=9377 --user-data-dir=<ajutine>` ja `playwright-core` `connectOverCDP`. Reeglid: vormi
@@ -71,6 +71,8 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   täisekraan: QR-i kõrval, „Keela“ töötab täisekraanilt lahkumata; lõpus sidumine ja proovitund eemaldatud). 4:3 ja püstine
   täisekraan ning kitsas aken ainult läbivas testis.
 
+- 10.12.2026: nime valimise aken viimasest skaneeringust päris serveris näidistööruumis API kaudu (skaneering, sidumine,
+  korduv skaneering → sama kellaaeg; lõpus tund ja sidumine eemaldatud). Pika ootamise juhtum ainult PGlite testis.
 - 10.12.2026: teavitus loa küsimisest ja automaatne luba päris lehel ja serveris näidistööruumis (päris Notification API
   loaga: teade nime ja kellaajaga, helin, sakk „(1) Ootab luba“, vastamisel teade kinni; automaatne luba uues kontrollis:
   uus telefon sai nime kohe, märge „uus sidumine“, teadet ei tulnud; vana telefon samas kontrollis → luba küsiti; lõpus
@@ -111,8 +113,11 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 ## Komistuskivid
 
 - **`koh_session_state`, `koh_ws_login`, `koh_bind` ja `koh_checkin`** on mitmes migratsioonis uuesti
-  defineeritud. Kehtib kõige uuema migratsiooni variant (praegu: esimesed kolm `…_autoclaim.sql`, `koh_checkin`
-  `…_retention.sql`); muutes kopeeri sealt.
+  defineeritud. Kehtib kõige uuema migratsiooni variant (praegu: `koh_ws_login` `…_autoclaim.sql`, teised kolm
+  `…_rescan.sql`); muutes kopeeri sealt.
+- **Skaneeringu kaks aega:** `arrival.at` = kontrolli esimene skaneering (kohaloleku ja hilinemise aeg), `arrival.last_at` =
+  viimane (uuendab iga skaneering). Nime valimise 10 min aken (`koh_bind`) ja „valib nime“ loendur loevad
+  `coalesce(last_at, at)` järgi.
 - **Automaatne luba** (`workspace.auto_claim`, lüliti õpetaja lehel): `koh_bind` kustutab seotud nime vana sidumise ja
   jätkab vaba nime teed (sidumine + `fresh` skaneering). Erandid, kus luba küsitakse ikka: nimi lukus; nimel on
   käimasolevas kontrollis (`s.round`) juba skaneering. Juba ootel küsimusi lüliti sisse panek ei lahenda.

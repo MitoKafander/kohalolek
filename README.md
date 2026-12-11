@@ -15,6 +15,7 @@ Arendust jätkates loe esmalt [RESUME_HERE.md](RESUME_HERE.md); muudatused on [C
 | :--- | :--- | :--- |
 | Õpilase leht | `site/index.html` | Avaneb QR-koodist. Esimesel korral valib õpilane oma nime, edasi telefon mäletab. |
 | Õpetaja leht | `site/opetaja/` | Rühmad, tunni alustamine, vahetuv QR, elav nimekiri, käsitsi parandused, eksport. |
+| Õppevideo leht | `site/video/` | https://mitokafander.github.io/kohalolek/video – YouTube'i video manus; link on lehe skriptis real `const VIDEO`. Tühja korral „Video tuleb peagi“. |
 | Vahendaja | `supabase/migrations/` | Supabase'i andmebaas ja funktsioonid, mis võtavad skaneeringud vastu. |
 | Tahvli skript | `userscript/` | Tampermonkey skript: täidab Tahvli kandes P ja H linnukesed ning märkused. |
 

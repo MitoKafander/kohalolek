@@ -9,6 +9,7 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
 | :--- | :--- |
 | Õpilase leht | https://mitokafander.github.io/kohalolek/ |
 | Õpetaja leht | https://mitokafander.github.io/kohalolek/opetaja/ |
+| Õppevideo leht | https://mitokafander.github.io/kohalolek/video (`site/video/index.html`; YouTube'i link reale `const VIDEO`, siis push) |
 | Tahvli skript (praegu **0.3.0**) | https://mitokafander.github.io/kohalolek/kohalolek-tahvel.user.js |
 | Kood | see kaust, oma git-repo → `MitoKafander/kohalolek` |
 | Server | Supabase projekt `sxjbrlppcvlmbojxulhh` (eu-west-1, tasuta plaan, organisatsioon „Kohalolek“) |

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Kohalolek – õppevideo</title>
+<meta property="og:title" content="Kohalolek – õppevideo">
+<meta property="og:description" content="QR-koodiga kohaloleku märkimine tunnis: lühike ülevaade, kuidas see käib.">
+<style>
+:root{--bg:#F2F4F1;--surface:#fff;--ink:#1C2827;--muted:#596765;--line:#D5DCD8;--ok:#2C6A5D;--ok-soft:#DFEDE8}
+@media (prefers-color-scheme:dark){:root{--bg:#121817;--surface:#1A2221;--ink:#E4EBE8;--muted:#94A29F;--line:#2B3634;--ok:#6DB5A3;--ok-soft:#1E3530}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:30px;margin:8px 0 0;text-wrap:balance}
+.lead{margin:0;color:var(--muted);max-width:640px;text-wrap:pretty}
+.player{position:relative;aspect-ratio:16/9;width:100%;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
+.soon .icon{width:64px;height:64px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;margin-bottom:6px}
+.soon .icon svg{width:26px;height:26px;margin-left:4px;fill:var(--ok)}
+.soon strong{font-size:22px}
+.soon span{color:var(--muted);font-size:15px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:15px}
+.links a:hover{border-color:var(--ok)}
+.yt{font-size:14px;color:var(--muted);margin:-8px 0 0}
+.yt a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kohalolek</h1>
+  <p class="lead">QR-koodiga kohaloleku märkimine tunnis. Õpetaja näitab ekraanil vahetuvat QR-koodi, õpilane skannib selle
+  telefoniga ja on nimekirjas kohal. Tunni lõpus läheb tulemus ühe klõpsuga Tahvli päevikukandesse, kus õpetaja selle üle
+  vaatab ja ise salvestab.</p>
+  <div class="player" id="player">
+    <div class="soon">
+      <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+      <strong>Video tuleb peagi</strong>
+      <span>Õppevideo on veel töös. Vaata hiljem uuesti.</span>
+    </div>
+  </div>
+  <p class="yt" id="ytLink" hidden></p>
+  <nav class="links">
+    <a href="../opetaja/">Õpetaja leht →</a>
+    <a href="https://github.com/MitoKafander/kohalolek#readme">Juhend ja lähtekood (GitHub) →</a>
+  </nav>
+</main>
+<script>
+/* YouTube'i link: kleebi siia mis tahes kujul (youtu.be/…, watch?v=…, shorts/…) või ainult video ID. Tühi = „Video tuleb peagi“. */
+const VIDEO = '';
+
+(() => {
+  const m = VIDEO.trim().match(/^([\w-]{11})$|(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/);
+  const id = m && (m[1] || m[2]);
+  if (!id) return;
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0`;
+  f.title = 'Kohalolek – õppevideo';
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  document.getElementById('player').replaceChildren(f);
+  const p = document.getElementById('ytLink');
+  p.innerHTML = `Ei mängi? <a href="https://www.youtube.com/watch?v=${id}">Vaata YouTube'is</a>`;
+  p.hidden = false;
+})();
+</script>
+</body>
+</html>

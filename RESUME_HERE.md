@@ -79,6 +79,9 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   uus telefon sai nime kohe, märge „uus sidumine“, teadet ei tulnud; vana telefon samas kontrollis → luba küsiti; lõpus
   lüliti maha, sidumine ja proovitund eemaldatud, seotud telefonide arv sama mis enne). Päris Maci teavituskeskust
   (bänner ekraanil) ei nähtud: proov käis peidetud brauseris.
+- 11.12.2026: õppevideo leht päris aadressil (`/video` suunab `/video/`-le, 200): tühi olek telefoni ja arvuti laiusel,
+  hele ja tume. Mängija (`youtube-nocookie.com`) ainult kohalikus proovis avaliku proovivideoga: mängis, kõik lingi
+  kujud tunti ära. Päris videoga proovimata (linki pole veel).
 
 ## Proovimata
 
@@ -94,6 +97,10 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   loodi ja suleti). Automaatne luba päris tunnis.
 
 ## Järgmised sammud
+
+> 🔖 **Järgmine sessioon (11.12.2026):** õppevideo lehe YouTube'i link tuleb kasutajalt. Kleebi see
+> `site/video/index.html` reale `const VIDEO = '';` (iga lingi kuju sobib), commit + push, kontrolli päris lehel
+> `?v=<aeg>`-ga, et mängija mängib (vt komistuskivi „YouTube'i manus“).
 
 > **Otsus 03.12.2026:** seda rakendust arendatakse koos teise, privaatses repos oleva versiooniga, kuni see on kättesaadav
 > kõigile praegustele kasutajatele. Uus asi või parandus, mis mõlemas mõtet omab, tehakse mõlemas. Võrdlustabel ja
@@ -161,6 +168,9 @@ Repo on avalik: nimesid, kooli siseasju ega saladusi siia ei kirjutata (need on 
   sekundimurdosal võivad teineteist üle kirjutada.
 - **Tunniplaanist eeltäitmine** sõltub naaberlehe failist `/tunniplaan/data/snap.json`; rühma nimi peab klappima
   EduPage'i rühma koodiga. Testides annab selle võltsandmetega `test/shim.mjs`.
+- **YouTube'i manus** (`site/video/`): video peab olema „Avalik“ või „Listimata“ ja manustamine lubatud, privaatne ei
+  mängi. YouTube nõuab manuselt Referer päist (muidu viga 153): iframe'il on `referrerPolicy` seatud, `file://`-ilt
+  proovides see ei tööta → proovi kohaliku serveri või päris lehega.
 - **Pages'i töövoog:** üleslaadimine ja avaldamine peavad olema eraldi töödes (samas töös „0 artifacts“).
 - **Tasuta Supabase** uinub 7 päeva jõudeoleku järel; `.github/workflows/keepalive.yml` teeb päringu E ja N
   ning käivitab varuks `koh_cleanup`. Uinunud projektis `pg_cron` ei jookse.

@@ -6,6 +6,8 @@
 - Uus leht `/video` (`site/video/index.html`): lühikirjeldus, YouTube'i video (privaatsusrežiimi manus
   `youtube-nocookie.com`) ja lingid õpetaja lehele ning juhendile. Video link käib lehe skriptis reale `const VIDEO`
   (sobib iga YouTube'i lingi kuju või ainult ID); kuni see on tühi, näitab leht „Video tuleb peagi“.
+- Teise versiooni seda ei tehtud: tutvustusleht on ainult selle avaliku lehe jaoks.
+- Lahtine: YouTube'i link (video on veel töös).
 
 ## 2026-12-10
 
